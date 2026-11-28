@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import AdminShell from "../AdminShell";
 import { COMPLEX, visite360Base, visite360ImageBase, visite360TourUrl } from "@/lib/complex";
-import { EMPTY_HOTSPOTS, type InsideHotspot, type TourHotspots } from "@/lib/hotspots";
 import type { TourData } from "@/viewer/Visite360Engine";
 import InsideBuilder, { type WalkthroughSource } from "./InsideBuilder";
 import WalkthroughImport from "./WalkthroughImport";
@@ -18,7 +17,6 @@ export default function ToursPage() {
   const [msg, setMsg] = useState("");
   const open = portals.find((p) => p.id === (openId ?? portals.find((x) => x.slug === BUILT_IN)?.id ?? portals[0]?.id)) ?? null;
 
-  const [hotspots, setHotspots] = useState<TourHotspots | null>(null);
   // undefined = loading; null = no walk-through yet
   const [source, setSource] = useState<WalkthroughSource | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -27,11 +25,7 @@ export default function ToursPage() {
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    setHotspots(null);
     setSource(undefined);
-    void fetch(`/api/admin/hotspots?complexId=${open.id}`)
-      .then((r) => r.json())
-      .then((j) => alive && setHotspots(j.hotspots ?? EMPTY_HOTSPOTS));
     if (open.slug === BUILT_IN) {
       setSource({ tourUrl: visite360TourUrl(), base: visite360Base(), imageBase: visite360ImageBase(), imported: false });
     } else {
@@ -43,27 +37,6 @@ export default function ToursPage() {
       alive = false;
     };
   }, [open?.id, version]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const save = async (inside: InsideHotspot[]) => {
-    if (!open) return false;
-    setSaving(true);
-    setErr("");
-    setMsg("");
-    const res = await fetch("/api/admin/hotspots", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ complexId: open.id, inside }),
-    });
-    const json = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (!res.ok) {
-      setErr(json.error || "Could not save");
-      return false;
-    }
-    setHotspots(json.hotspots);
-    setMsg("Saved — the hotspots now appear inside the villa on the tour.");
-    return true;
-  };
 
   const saveTour = async (tour: TourData) => {
     if (!open) return false;
@@ -89,7 +62,7 @@ export default function ToursPage() {
       <header className="axa-head axa-head-row">
         <div>
           <h1>360° Tour Builder</h1>
-          <p>Import the villa walk-through, name the rooms and place the buttons (Majlis, Kitchen…) that take visitors to each room.</p>
+          <p>Import the villa walk-through, name the floors and rooms, and choose the view each room opens on.</p>
         </div>
         {portals.length > 0 && (
           <label className="axa-project-pick">
@@ -111,22 +84,20 @@ export default function ToursPage() {
           complexId={open.id}
           projectName={open.name}
           onDone={() => {
-            setMsg("Walk-through imported. Now name the rooms and place the hotspots.");
+            setMsg("Walk-through imported. Now name the floors and the rooms.");
             setVersion((v) => v + 1);
           }}
           onError={setErr}
         />
       )}
-      {open && source && hotspots && (
+      {open && source && (
         <>
           <InsideBuilder
             key={`${open.id}-${version}`}
             projectSlug={open.slug}
             source={source}
             onSaveTour={source.imported ? saveTour : undefined}
-            saved={hotspots.inside ?? null}
             saving={saving}
-            onSave={save}
           />
           {source.imported && (
             <details className="axa-reimport">
