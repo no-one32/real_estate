@@ -28,6 +28,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       complex: payload.complex,
       units: payload.units,
       assets: payload.assets,
+      // the client re-fetches this and rebuilds the tour from it: without these the imported
+      // walk-through (room names, buttons, views) and the admin's hotspots were dropped
+      hotspots: payload.hotspots ?? null,
+      walkthrough: payload.walkthrough ?? null,
     },
     { headers },
   );
