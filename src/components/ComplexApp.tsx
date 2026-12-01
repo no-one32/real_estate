@@ -2036,7 +2036,6 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
               <span className="rail-name">المعرض</span>
               <span className="rail-ico glass"><IconGallery size={20} /></span>
             </button>
-            {tour.videoUrl !== "" && (
             <button type="button" className={`rail-fab${videoOpen ? " is-active" : ""}`} aria-pressed={videoOpen} onClick={() => {
               if (isPhoneLayout()) closeFilters();
               setVideoOpen((v) => !v);
@@ -2044,7 +2043,6 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
               <span className="rail-name">فيديو</span>
               <span className="rail-ico glass"><IconVideo size={20} /></span>
             </button>
-            )}
             {tour.locationQuery && (
             <button type="button" className="rail-fab" onClick={() => {
               if (isPhoneLayout()) closeFilters();

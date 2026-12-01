@@ -7133,6 +7133,16 @@ html.phone-layout .discover-sound { right: 16px; width: 40px; height: 40px; }
   border: 0;
   border-radius: 16px;
 }
+.vidwin-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 16px;
+  text-align: center;
+}
 /* just above the window's corner, so it never covers YouTube's own buttons */
 .vidwin-close {
   position: absolute;
