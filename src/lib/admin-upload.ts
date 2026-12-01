@@ -5,7 +5,9 @@ import { filesForKind, relativeUploadPath } from "@/lib/upload-files";
 import { optimizeUploadFile } from "@/lib/image-optimize";
 import type { AssetKind } from "@/lib/types";
 
-export type BrandSlot = "agency" | "project";
+export type BrandSlot = "agency" | "project" | "video";
+
+const VIDEO_FILE = /\.(mp4|webm|mov|m4v)$/i;
 
 async function pool<T>(items: T[], width: number, fn: (item: T) => Promise<void>) {
   let i = 0;
@@ -29,7 +31,9 @@ export async function uploadAssets(
   kind: AssetKind,
   opts: { brandSlot?: BrandSlot; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<{ ok: number; total: number; error: string }> {
-  const list = filesForKind(files, kind).slice(0, opts.brandSlot ? 1 : undefined);
+  // the project video is kept with the logos (slot "video"), so it is public like them
+  const list = (opts.brandSlot === "video" ? files.filter((f) => f.size && VIDEO_FILE.test(f.name)) : filesForKind(files, kind)).slice(0, opts.brandSlot ? 1 : undefined);
+  if (opts.brandSlot === "video" && !list.length) return { ok: 0, total: 0, error: "Choose a video file (.mp4)" };
   if (!list.length) return { ok: 0, total: 0, error: "No usable files in that selection" };
   const sb = createBrowserSupabase();
   if (!sb) return { ok: 0, total: list.length, error: "Storage is not configured" };

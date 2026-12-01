@@ -239,14 +239,6 @@ export default function ClientShell({ children, view, onView, notifications, nam
       </aside>
 
       <div className="axd-work">
-        {viewAs ? (
-          <div className="axd-viewas" dir="ltr" role="status">
-            <span>
-              Admin view · you are inside <b>{name || "this client"}</b>’s portal. Changes you make here are saved for this client.
-            </span>
-            <button type="button" onClick={() => void leavePortal()}>Back to admin</button>
-          </div>
-        ) : null}
         <GlobalSearch items={searchItems} />
         {children}
       </div>

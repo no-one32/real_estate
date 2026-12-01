@@ -41,6 +41,12 @@ export const AiImage = (p: P) => (
     <path d="m21 16-5-5-9 9" />
   </S>
 );
+export const AiVideo = (p: P) => (
+  <S {...p}>
+    <rect x="3" y="6" width="13" height="12" rx="3" />
+    <path d="m16 10.5 5-3v9l-5-3" />
+  </S>
+);
 export const AiGlobe = (p: P) => (
   <S {...p}>
     <circle cx="12" cy="12" r="9" />

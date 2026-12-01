@@ -21,20 +21,21 @@ export async function POST(req: Request) {
 
   const units = body.units?.length ? body.units : asUnits(body.payload);
   if (!units.length) {
-    return NextResponse.json({ error: "No units in that file. Use a JSON with a units array." }, { status: 400 });
+    return NextResponse.json({ error: "No villas in that file." }, { status: 400 });
   }
 
   const sb = createServiceSupabase() ?? auth.supabase;
-  const rows = units.map((u) => {
+  const rows = units.filter((u) => u && (u.id || u.displayId)).map((u) => {
     const type = u.type === 2 || u.type === 3 ? u.type : 1;
     const model = (u.model || `${type}A`).toUpperCase();
     return {
       complex_id: body.complexId,
-      mesh_id: u.id,
-      display_id: u.displayId,
+      // the Excel file may leave the 3D ID empty: the villa name is used instead
+      mesh_id: String(u.id || u.displayId),
+      display_id: String(u.displayId || u.id),
       type,
       model,
-      status: u.status,
+      status: u.status === "reserved" || u.status === "sold" ? u.status : "available",
       surface: u.surface,
       rooms: u.rooms,
       floor: u.floor,

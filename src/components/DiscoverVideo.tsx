@@ -50,9 +50,12 @@ type Props = {
   onProgress: (pct: number) => void;
   playing: boolean;
   onDone: () => void;
+  /** the project's own video (one file). Not given = the built-in Villas Ajyad video; "" = no video */
+  customSrc?: string;
 };
 
-const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVideo({ onProgress, playing, onDone }, ref) {
+const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVideo({ onProgress, playing, onDone, customSrc }, ref) {
+  const custom = customSrc !== undefined;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [quality, setQuality] = useState<Q | null>(null);
   const [muted, setMuted] = useState(false);
@@ -73,6 +76,11 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
 
   useEffect(() => {
     let alive = true;
+    // a project's own video is a single file: nothing to pick
+    if (custom) {
+      setQuality(720);
+      return;
+    }
     void pickQuality().then((q) => alive && setQuality(q));
     return () => {
       alive = false;
@@ -83,6 +91,10 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !quality) return;
+    if (custom && !customSrc) {
+      progressRef.current(100); // no video: never hold the maquette
+      return;
+    }
     const report = () => {
       if (v.readyState >= 4) return progressRef.current(100);
       const head = Math.min(HEAD_SECONDS, v.duration || HEAD_SECONDS);
@@ -99,7 +111,8 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
       v.removeEventListener("error", fail);
       window.clearInterval(tick);
     };
-  }, [quality]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quality, customSrc]);
 
   // while playing: keep stepping down a quality when it keeps stalling
   useEffect(() => {
@@ -112,7 +125,7 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
       stallTimer = window.setTimeout(() => {
         stalls.current++;
         const i = quality ? QUALITIES.indexOf(quality) : 0;
-        if (stalls.current >= 2 && i > 0) {
+        if (!custom && stalls.current >= 2 && i > 0) {
           stalls.current = 0;
           resumeAt.current = v.currentTime;
           setQuality(QUALITIES[i - 1]);
@@ -159,7 +172,7 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
     // called straight from the click, so the browser lets the sound play
     play: () => {
       const v = videoRef.current;
-      if (!v || v.error || !quality) return finish();
+      if (!v || v.error || !quality || (custom && !customSrc)) return finish();
       v.currentTime = 0;
       v.muted = false;
       setMuted(false);
@@ -181,7 +194,7 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
   return (
     <div className={`discover${playing ? " on" : ""}`} aria-hidden={!playing}>
       {/* muted stays true in the markup (so it may buffer quietly); the sound is switched on in play() */}
-      <video ref={videoRef} className="discover-video" src={quality ? src(quality) : undefined} preload="auto" playsInline muted />
+      <video ref={videoRef} className="discover-video" src={custom ? customSrc || undefined : quality ? src(quality) : undefined} preload="auto" playsInline muted />
       {playing && (
         <>
           {waiting && <span className="discover-spin" role="status" aria-label="جارٍ التحميل" />}

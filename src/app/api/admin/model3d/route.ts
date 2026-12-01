@@ -49,9 +49,9 @@ export async function POST(req: Request) {
   return NextResponse.json({ objectPath, token: data.token, publicUrl });
 }
 
-/** PUT { complexId, modelUrl?, pins? } → saves only the parts sent. */
+/** PUT { complexId, modelUrl?, pins?, look? } → saves only the parts sent (look: null = back to the viewer's own). */
 export async function PUT(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { complexId?: string; modelUrl?: unknown; pins?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { complexId?: string; modelUrl?: unknown; pins?: unknown; look?: unknown };
   const s = await setup(body.complexId);
   if ("error" in s) return s.error;
   const current = await readConfig(s.sb, s.slug);
@@ -59,6 +59,7 @@ export async function PUT(req: Request) {
     ...current,
     ...("modelUrl" in body ? { modelUrl: body.modelUrl } : {}),
     ...("pins" in body ? { pins: body.pins } : {}),
+    ...("look" in body ? { look: body.look } : {}),
   });
   const saved = { ...next, updatedAt: new Date().toISOString() };
   const { error } = await s.sb.storage

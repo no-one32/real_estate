@@ -11,12 +11,14 @@ import { uploadAssets, type BrandSlot } from "@/lib/admin-upload";
 import { assetFileLabel, assetRelSegments } from "@/lib/asset-path";
 import { IconEye, IconFolder, IconTrash } from "@/components/Icons";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { AiCamera, AiCube, AiGlobe, AiGridView, AiHome, AiImage, AiUpload } from "../../AdminIcons";
+import { readUnitsFile, unitsToXlsx } from "@/lib/units-sheet";
+import { AiCamera, AiCube, AiGlobe, AiGridView, AiHome, AiImage, AiUpload, AiVideo } from "../../AdminIcons";
 
 /** The picture on each upload card. */
 const STEP_ICON: Record<string, (p: { size?: number }) => React.ReactNode> = {
   "branding-agency": AiImage,
   "branding-project": AiImage,
+  "branding-video": AiVideo,
   glb: AiCube,
   frame_low: AiCamera,
   gallery: AiImage,
@@ -53,6 +55,15 @@ const UPLOAD_STEPS: {
     action: "Add project logo",
     brandSlot: "project",
   },
+  {
+    id: "branding",
+    key: "branding-video",
+    title: "Project video",
+    why: "MP4 shown after «اكتشف المزيد», in the guide and on the Video button. A new one replaces the old.",
+    pick: "files",
+    action: "Add video",
+    brandSlot: "video",
+  },
   { id: "glb", key: "glb", title: "3D model", why: "The project's 3D file: building.glb.", pick: "files", action: "Add model" },
   { id: "frame_low", key: "frame_low", title: "Orbit photos", why: "The folder of 90 aerial photos taken all around the project.", pick: "folder", action: "Add folder" },
   { id: "gallery", key: "gallery", title: "Gallery", why: "A cover photo, plus an exterior folder and an interior folder.", pick: "folder", action: "Add folder" },
@@ -74,6 +85,7 @@ function brandingSlotOf(path: string): BrandSlot | "" {
   const name = path.split("?")[0].split("/").pop()?.toLowerCase() || "";
   if (name.startsWith("agency.")) return "agency";
   if (name.startsWith("project.")) return "project";
+  if (name.startsWith("video.")) return "video";
   return "";
 }
 
@@ -169,6 +181,21 @@ export default function ComplexAdminPage() {
     else setCx(data as ComplexRow);
   };
 
+  // the Location field while typing (null = show what is saved)
+  const [locationText, setLocationText] = useState<string | null>(null);
+  const saveLocation = async () => {
+    if (!cx || locationText === null) return;
+    let value = locationText.trim();
+    // a short Google Maps share link holds no coordinates: follow it once to get the full link
+    if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl)\//i.test(value)) {
+      const res = await fetch(`/api/admin/map-link?url=${encodeURIComponent(value)}`).catch(() => null);
+      const json = res?.ok ? ((await res.json().catch(() => ({}))) as { url?: string }) : {};
+      if (json.url) value = json.url;
+    }
+    await saveComplex({ location_query: value || null });
+    setLocationText(null);
+  };
+
   const removeProject = async () => {
     if (!cx) return;
     if (!(await confirm(`Delete ${cx.name}? Villas, photos, and this tour go with it. Clients stay.`, "Delete project"))) return;
@@ -224,16 +251,9 @@ export default function ComplexAdminPage() {
     if (!file || !id) return;
     setMsg("");
     setErr("");
-    let parsed: { units?: unknown };
-    try {
-      parsed = JSON.parse(await file.text()) as { units?: unknown };
-    } catch {
-      setErr("That file is not valid JSON");
-      return;
-    }
-    const unitsList = Array.isArray(parsed.units) ? parsed.units : Array.isArray(parsed) ? parsed : [];
-    if (!unitsList.length) {
-      setErr("No units array in that file");
+    const { units: unitsList, error: readErr } = await readUnitsFile(file);
+    if (readErr || !unitsList.length) {
+      setErr(readErr || "No villas in that file");
       return;
     }
     const res = await fetch("/api/admin/import-units", {
@@ -249,6 +269,29 @@ export default function ComplexAdminPage() {
     }
   };
 
+  /** The villas as an Excel file: edit it in Excel, then import it again. Empty project → a file with one example row. */
+  const downloadUnits = () => {
+    const blob = unitsToXlsx(
+      units.map((u) => ({
+        id: u.mesh_id,
+        displayId: u.display_id,
+        type: (u.type === 2 || u.type === 3 ? u.type : 1) as 1 | 2 | 3,
+        model: u.model || `${u.type}A`,
+        status: u.status,
+        surface: u.surface,
+        rooms: u.rooms,
+        floor: u.floor,
+        price: u.price,
+        planImage: u.plan_path || "",
+      })),
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${cx?.slug || "villas"}-villas.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   const removeUnit = async (unitId: string) => {
     const unit = units.find((u) => u.id === unitId);
     if (!(await confirm(`Remove villa ${unit?.display_id || ""}?`, "Remove villa"))) return;
@@ -262,7 +305,7 @@ export default function ComplexAdminPage() {
   const clearUnits = async () => {
     const sb = createBrowserSupabase();
     if (!sb || !cx || !units.length) return;
-    if (!(await confirm(`Delete all ${units.length} units? You can import another units.json after.`, "Remove villas"))) return;
+    if (!(await confirm(`Delete all ${units.length} units? You can import another Excel file after.`, "Remove villas"))) return;
     const { error } = await sb.from("units").delete().eq("complex_id", cx.id);
     if (error) setErr(error.message);
     else {
@@ -381,6 +424,17 @@ export default function ComplexAdminPage() {
             <option value="1">Live</option>
           </select>
         </label>
+        <label className="settings-wide">
+          Location
+          <input
+            // a new project gets its name as location: show the field empty
+            value={locationText ?? (cx.location_query && cx.location_query.trim().toLowerCase() !== cx.name.trim().toLowerCase() ? cx.location_query : "")}
+            placeholder="Google Maps link, address, plus code (9P2X+QM3 Khamis Mushait) or coordinates (18.35, 42.75)"
+            onChange={(e) => setLocationText(e.target.value)}
+            onBlur={() => void saveLocation()}
+          />
+          <small className="muted">The tour&apos;s map (الموقع) and the places around it follow this.</small>
+        </label>
       </form>
       <div className="assign-box">
         <h3>Clients on this project</h3>
@@ -412,14 +466,17 @@ export default function ComplexAdminPage() {
           <header className="units-toolbar">
             <div>
               <h2>Units</h2>
-              <p>Choose the villas file for this project.</p>
+              <p>Import the villas from an Excel file (.xlsx). Download the file, fill one row per villa, then import it.</p>
             </div>
             <div className="units-actions">
               {units.length > 0 && <span className="units-count">{units.length}</span>}
+              <button className="btn ghost" type="button" onClick={downloadUnits} title={units.length ? "Download the villas as an Excel file" : "Download an Excel file to fill"}>
+                {units.length ? "Download Excel" : "Excel template"}
+              </button>
               <label className="file-pick">
                 <input
                   type="file"
-                  accept=".json,application/json"
+                  accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null;
                     e.target.value = "";
@@ -488,7 +545,7 @@ export default function ComplexAdminPage() {
                 return slot === step.brandSlot || (!slot && step.brandSlot === "agency" && !assets.some((x) => x.kind === "branding" && brandingSlotOf(x.path) === "agency"));
               });
               const n = rows.length;
-              const preview = step.brandSlot ? rows.find((a) => a.path.startsWith("http")) : undefined;
+              const preview = step.brandSlot && step.brandSlot !== "video" ? rows.find((a) => a.path.startsWith("http")) : undefined;
               const folderPick = step.pick === "folder";
               return (
                 <article key={step.key} className={`upload-card up2${n ? " has" : ""}`}>
@@ -507,7 +564,7 @@ export default function ComplexAdminPage() {
                       <input
                       type="file"
                       multiple={folderPick}
-                      accept={step.id === "branding" ? "image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" : step.id === "glb" ? ".glb,model/gltf-binary" : step.id === "document" ? ".pdf,application/pdf" : undefined}
+                      accept={step.brandSlot === "video" ? "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" : step.id === "branding" ? "image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" : step.id === "glb" ? ".glb,model/gltf-binary" : step.id === "document" ? ".pdf,application/pdf" : undefined}
                       disabled={busyKind !== null}
                       ref={(el) => {
                         if (!el) return;
@@ -531,8 +588,8 @@ export default function ComplexAdminPage() {
                         className="icon-btn danger"
                         type="button"
                         disabled={!n}
-                        title={step.brandSlot ? "Remove this logo" : "Remove all"}
-                        aria-label={step.brandSlot ? "Remove this logo" : "Remove all"}
+                        title={step.brandSlot === "video" ? "Remove the video" : step.brandSlot ? "Remove this logo" : "Remove all"}
+                        aria-label={step.brandSlot === "video" ? "Remove the video" : step.brandSlot ? "Remove this logo" : "Remove all"}
                         onClick={() => {
                           if (step.brandSlot) {
                             void (async () => {

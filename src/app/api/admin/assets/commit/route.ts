@@ -27,9 +27,9 @@ export async function POST(req: Request) {
     await sb.from("assets").delete().eq("complex_id", complexId).eq("kind", kind);
   }
   if (kind === "branding") {
-    // Replace only the same slot (agency / project), keep the other logo.
+    // Replace only the same slot (agency / project / video), keep the others.
     const file = stored.split("?")[0].split("/").pop()?.toLowerCase() || "";
-    const slot = file.startsWith("project.") ? "project" : file.startsWith("agency.") ? "agency" : "";
+    const slot = file.startsWith("project.") ? "project" : file.startsWith("agency.") ? "agency" : file.startsWith("video.") ? "video" : "";
     if (slot) {
       const { data: existing } = await sb.from("assets").select("id, path").eq("complex_id", complexId).eq("kind", "branding");
       const drop = (existing ?? []).filter((a) => {
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   if (kind === "branding" && /agency\./i.test(stored)) {
     await sb.from("complexes").update({ logo_path: stored }).eq("id", complexId);
   }
-  if (kind === "branding" && !/project\./i.test(stored) && !/agency\./i.test(stored)) {
+  if (kind === "branding" && !/project\./i.test(stored) && !/agency\./i.test(stored) && !/\/video\./i.test(stored)) {
     await sb.from("complexes").update({ logo_path: stored }).eq("id", complexId);
   }
   if (kind === "frame_low" || kind === "frame_high") {

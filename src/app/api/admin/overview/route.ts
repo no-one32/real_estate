@@ -74,8 +74,9 @@ export async function GET() {
     const gallery = mine.filter((a) => a.kind === "gallery" && String(a.path).startsWith("http"));
     const coverRow = gallery.find((a) => assetRelSegments(a.path, "gallery").length === 1) ?? gallery[0];
     const firstFrame = (frames ?? []).find((f) => f.complex_id === c.id && String(f.path).startsWith("http"));
-    const brand = mine.filter((a) => a.kind === "branding" && String(a.path).startsWith("http"));
     const nameOf = (a: { path: string }) => a.path.split("?")[0].split("/").pop()?.toLowerCase() || "";
+    // the project video is stored with the logos: never a logo
+    const brand = mine.filter((a) => a.kind === "branding" && String(a.path).startsWith("http") && !nameOf(a).startsWith("video."));
     const logo = brand.find((a) => nameOf(a).startsWith("project.")) ?? null;
     const agency = brand.find((a) => nameOf(a).startsWith("agency.")) ?? (logo ? null : brand[0] ?? null);
     const clientIds = new Set<string>((members ?? []).filter((m) => m.complex_id === c.id).map((m) => m.profile_id as string));

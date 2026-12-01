@@ -60,5 +60,8 @@ export function mimeFor(name: string, fallback = "") {
   if (ext === "svg") return "image/svg+xml";
   if (ext === "glb") return "model/gltf-binary";
   if (ext === "pdf") return "application/pdf";
+  if (ext === "mp4" || ext === "m4v") return "video/mp4";
+  if (ext === "webm") return "video/webm";
+  if (ext === "mov") return "video/quicktime";
   return fallback || "application/octet-stream";
 }

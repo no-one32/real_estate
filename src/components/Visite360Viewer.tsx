@@ -124,8 +124,11 @@ export default function Visite360Viewer({ className, startId, hotspots, base }: 
   // ------------------------------------------------------------ derived UI
   const camById = useMemo(() => new Map((tour?.cameras ?? []).map((c) => [c.n, c])), [tour]);
   const current = camById.get(currentId);
-  const floors = useMemo(() => tour?.floors ?? [], [tour]);
-  const activeFloor = floors.find((f) => f.id === current?.floor) ?? floors[0];
+  // a floor gets a button only once the admin named it and gave it a room (the built-in tour has all of them)
+  const floors = useMemo(() => (tour?.floors ?? []).filter((f) => f.label?.trim() && f.rooms.length), [tour]);
+  const activeFloor = floors.find((f) => f.id === current?.floor) ?? (tour?.floors ?? []).find((f) => f.id === current?.floor) ?? floors[0];
+  // imported tours: one named floor still gets its button (the admin asked for it by naming it)
+  const showFloors = floors.length > 1 || (Boolean(base) && floors.length === 1);
   const rooms = (activeFloor?.rooms ?? []).map((id) => ({ id, label: camById.get(id)?.lb ?? id }));
 
   const goTo = useCallback((id: string) => engineRef.current?.teleportTo(id), []);
@@ -197,7 +200,7 @@ export default function Visite360Viewer({ className, startId, hotspots, base }: 
 
       {loaded && current ? (
         <div className="visite360-caption" dir="rtl" aria-live="polite">
-          {floors.length > 1 && activeFloor ? <span>{activeFloor.label}</span> : null}
+          {showFloors && activeFloor?.label ? <span>{activeFloor.label}</span> : null}
           {current.lb ? <strong>{current.lb}</strong> : null}
         </div>
       ) : null}
@@ -229,7 +232,7 @@ export default function Visite360Viewer({ className, startId, hotspots, base }: 
               </button>
             ) : null}
           </div>
-          {floors.length > 1 ? (
+          {showFloors ? (
         <div className="visite360-floors" role="tablist" aria-label="الطوابق">
           {/* top floor first, like elevator buttons: Roof / First / Ground */}
           {[...floors].reverse().map((f) => (

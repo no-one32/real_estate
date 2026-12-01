@@ -457,6 +457,7 @@ function cardPhoto(tour: TourMedia, unit: Unit) {
 }
 
 function IntroScreen({ ready, loadPct, onEnter }: { ready: boolean; loadPct: number; onEnter: () => void }) {
+  const { videoUrl } = useTour();
   // the "discover" video buffers its first seconds together with the maquette (15% of the counter);
   // if it is slow, the button still shows 10 s after the maquette is ready
   const [videoPct, setVideoPct] = useState(0);
@@ -523,7 +524,7 @@ function IntroScreen({ ready, loadPct, onEnter }: { ready: boolean; loadPct: num
           <Social label="لينكد إن" href="https://www.linkedin.com/in/ajyad-arabia-84a938356"><InIcon /></Social>
         </div>
       </div>
-      <DiscoverVideo ref={discoverRef} playing={playing} onProgress={setVideoPct} onDone={onEnter} />
+      <DiscoverVideo ref={discoverRef} playing={playing} onProgress={setVideoPct} onDone={onEnter} customSrc={videoUrl ?? undefined} />
     </div>
   );
 }
@@ -719,7 +720,7 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
 
   useEffect(() => {
     if (!ready) return;
-    const q = tour.locationQuery || tour.name;
+    const q = tour.locationQuery;
     if (!q) return;
     const hasExact = Number.isFinite(tour.locationLat) && Number.isFinite(tour.locationLng);
     const key = hasExact
@@ -2035,6 +2036,7 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
               <span className="rail-name">المعرض</span>
               <span className="rail-ico glass"><IconGallery size={20} /></span>
             </button>
+            {tour.videoUrl !== "" && (
             <button type="button" className={`rail-fab${videoOpen ? " is-active" : ""}`} aria-pressed={videoOpen} onClick={() => {
               if (isPhoneLayout()) closeFilters();
               setVideoOpen((v) => !v);
@@ -2042,6 +2044,8 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
               <span className="rail-name">فيديو</span>
               <span className="rail-ico glass"><IconVideo size={20} /></span>
             </button>
+            )}
+            {tour.locationQuery && (
             <button type="button" className="rail-fab" onClick={() => {
               if (isPhoneLayout()) closeFilters();
               setLocationOpen(true);
@@ -2049,6 +2053,7 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
               <span className="rail-name">الموقع</span>
               <span className="rail-ico glass"><IconPin size={20} /></span>
             </button>
+            )}
             <button type="button" className="rail-fab" onClick={() => {
               if (isPhoneLayout()) closeFilters();
               setHelpOpen(true);
@@ -2393,7 +2398,7 @@ function ComplexStage({ tour, introOpen, onEnter, initialVilla }: { tour: TourMe
       )}
       {locationOpen && <LocationPage tour={tour} onClose={() => setLocationOpen(false)} />}
       {galleryOpen && <GalleryPage tour={tour} onClose={() => setGalleryOpen(false)} />}
-      {videoOpen && <VideoWindow onClose={() => setVideoOpen(false)} />}
+      {videoOpen && <VideoWindow src={tour.videoUrl} onClose={() => setVideoOpen(false)} />}
       {tourUnit && (
         <VillaTour
           unit={tourUnit}

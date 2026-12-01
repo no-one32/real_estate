@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { TourMedia } from "@/lib/tour";
+import { COMPLEX } from "@/lib/complex";
 
 const AroundMap = dynamic(() => import("@/components/AroundMap").then((m) => m.AroundMap), {
   ssr: false,
@@ -210,6 +211,8 @@ export function LocationPage({ tour, onClose }: { tour: TourMedia; onClose: () =
   const [tab, setTab] = useState<"place" | "around" | "map">("map");
   const shots = shotsOf(tour);
   const query = tour.locationQuery || tour.name;
+  // the Khamis Mushait / Abha airport lines are about Villas Ajyad only
+  const builtIn = tour.slug === COMPLEX.slug;
 
   return (
     <SiteFrame kicker="الموقع" title="موقع مدروس للسكن" onClose={onClose} wide={tab === "map"} flush={tab === "map"}>
@@ -231,11 +234,13 @@ export function LocationPage({ tour, onClose }: { tour: TourMedia; onClose: () =
             فلا يقطع سير الخدمات أهدأ الحدائق. المسجد والخضرة والماء علامات اهتداء، لا زينة فقط.
           </p>
           <div className="site-chips">
-            <span>خميس مشيط</span>
+            {builtIn ? <span>خميس مشيط</span> : tour.city ? <span>{tour.city}</span> : null}
             <span>قرب الخدمات اليومية</span>
             <span>مدخل واحد آمن</span>
-            <span>نحو 25 دقيقة إلى مطار أبها</span>
+            {builtIn ? <span>نحو 25 دقيقة إلى مطار أبها</span> : null}
           </div>
+          {builtIn ? (
+          <>
           <p>
             يقع المشروع في خميس مشيط بمنطقة عسير، إحدى أسرع مدن الجنوب نمواً، حيث يلتقي هدوء
             الأحياء السكنية بحيوية المدينة. وتتوزع حوله المدارس والمساجد والصيدليات والمراكز
@@ -246,6 +251,8 @@ export function LocationPage({ tour, onClose }: { tour: TourMedia; onClose: () =
             نحو 25 دقيقة بالسيارة، ما يجعله خياراً مناسباً للعائلات وللمستثمرين على حد سواء.
             أما مناخ المرتفعات المعتدل فيمنح الحدائق والأفنية حياة على مدار العام.
           </p>
+          </>
+          ) : null}
         </div>
       )}
       {tab === "around" && (
@@ -286,14 +293,18 @@ export function HelpPage({ tour, onClose }: { tour: TourMedia; onClose: () => vo
   return (
     <SiteFrame kicker="الدليل" title="كيفية استخدام الجولة من الجوّ إلى داخل الفيلا" onClose={onClose}>
       {/* same video as the one shown after "اكتشف المزيد", so it can be watched again */}
-      <video
-        className="site-video"
-        src="/complexes/villas-ajyad/discover/video-720.mp4"
-        poster="/complexes/villas-ajyad/discover/poster.jpg"
-        controls
-        playsInline
-        preload="metadata"
-      />
+      {tour.videoUrl === null ? (
+        <video
+          className="site-video"
+          src="/complexes/villas-ajyad/discover/video-720.mp4"
+          poster="/complexes/villas-ajyad/discover/poster.jpg"
+          controls
+          playsInline
+          preload="metadata"
+        />
+      ) : tour.videoUrl ? (
+        <video key={tour.videoUrl} className="site-video" src={tour.videoUrl} controls playsInline preload="metadata" />
+      ) : null}
       <p className="site-lead">
         هذه ليست فيديو. هذا نموذج حقيقي للحيّ تستطيع أن تديره وتقرّبه ثم تدخل إلى الفيلا كما يدخل الزائر
         مع المستشار. اضغط أي جزء أدناه. الأقسام الأخيرة تشرح ماذا تفعل بعد دخول الشقة من الداخل.

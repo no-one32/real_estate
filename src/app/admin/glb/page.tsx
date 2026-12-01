@@ -5,7 +5,7 @@ import AdminShell from "../AdminShell";
 import { usePortals, type PortalOverview } from "../usePortals";
 import RealModelEditor from "./RealModelEditor";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { EMPTY_MODEL_CONFIG, type ModelConfig, type ModelPin } from "@/lib/model3d";
+import { EMPTY_MODEL_CONFIG, type ModelConfig, type ModelLook, type ModelPin } from "@/lib/model3d";
 import { BUILT_IN_MODEL_PINS } from "@/lib/model3d-builtin";
 import { AiCube, AiEye, AiLink, AiPin, AiUpload } from "../AdminIcons";
 
@@ -44,7 +44,7 @@ export default function GlbStudioPage() {
 
   // ---- the real 3D model (3D viewer) of each project + its pins
   const [real, setReal] = useState<Record<string, ModelConfig>>({});
-  const [realFor, setRealFor] = useState<{ p: PortalOverview; pins: ModelPin[]; modelUrl: string } | null>(null);
+  const [realFor, setRealFor] = useState<{ p: PortalOverview; pins: ModelPin[]; look: ModelLook | null; modelUrl: string } | null>(null);
   const [savingReal, setSavingReal] = useState(false);
   const [realBusy, setRealBusy] = useState<string | null>(null);
   useEffect(() => {
@@ -99,12 +99,12 @@ export default function GlbStudioPage() {
     }
   };
 
-  const saveReal = async (pins: ModelPin[]) => {
+  const saveReal = async (pins: ModelPin[], look: ModelLook | null) => {
     if (!realFor) return false;
     setSavingReal(true);
-    const ok = await putReal(realFor.p.id, { pins });
+    const ok = await putReal(realFor.p.id, { pins, look });
     setSavingReal(false);
-    if (ok) setMsg(`${pins.length} pin(s) saved — the 3D viewer shows them now.`);
+    if (ok) setMsg(`${pins.length} pin(s), fog & sun saved — the 3D viewer shows them now.`);
     return ok;
   };
 
@@ -180,10 +180,10 @@ export default function GlbStudioPage() {
                       type="button"
                       className="btn ghost small"
                       title="Place the pins on the 3D model"
-                      onClick={() => setRealFor({ p, modelUrl: c.modelUrl!, pins: c.pins ?? builtIn ?? [] })}
+                      onClick={() => setRealFor({ p, modelUrl: c.modelUrl!, pins: c.pins ?? builtIn ?? [], look: c.look ?? null })}
                     >
                       <AiPin size={15} />
-                      Edit pins
+                      Pins, fog & sun
                     </button>
                   )}
                   {c?.modelUrl && VIEWER_URL && (
@@ -221,6 +221,7 @@ export default function GlbStudioPage() {
           modelUrl={realFor.modelUrl}
           projectName={realFor.p.name}
           pins={realFor.pins}
+          look={realFor.look}
           saving={savingReal}
           onSave={saveReal}
           onClose={() => setRealFor(null)}

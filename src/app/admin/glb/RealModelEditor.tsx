@@ -7,7 +7,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { MODEL_ICONS, type ModelIcon, type ModelPin } from "@/lib/model3d";
+import { DEFAULT_LOOK, fogDensity, MODEL_ICONS, type ModelIcon, type ModelLook, type ModelPin } from "@/lib/model3d";
 import { newId } from "@/lib/hotspots";
 
 type Props = {
@@ -15,8 +15,10 @@ type Props = {
   modelUrl: string;
   projectName: string;
   pins: ModelPin[];
+  /** fog and sun saved for this project; null = the viewer's own */
+  look: ModelLook | null;
   saving: boolean;
-  onSave: (pins: ModelPin[]) => Promise<boolean>;
+  onSave: (pins: ModelPin[], look: ModelLook | null) => Promise<boolean>;
   onClose: () => void;
 };
 
@@ -72,13 +74,53 @@ type Engine = {
   currentView: () => NonNullable<ModelPin["cam"]>;
   /** move the camera to a pin's view (as the viewer does) */
   showView: (p: ModelPin) => void;
+  /** show this fog and sun (as the viewer will) */
+  applyLook: (look: ModelLook) => void;
 };
+
+/** Sun direction as in the viewer: height above the horizon + compass direction, in degrees. */
+function sunDir(height: number, direction: number) {
+  const el = THREE.MathUtils.degToRad(height);
+  const az = THREE.MathUtils.degToRad(direction);
+  return new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+}
+
+/** The viewer's sky before its HDR arrives (same gradient). */
+function skyTexture() {
+  const c = document.createElement("canvas");
+  c.width = 2;
+  c.height = 512;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#6f9ed3");
+  grad.addColorStop(0.42, "#a9c4e2");
+  grad.addColorStop(0.72, "#d2deea");
+  grad.addColorStop(1, "#e9eef3");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** One slider row of the fog & sun panel. */
+function Slider({ label, value, min, max, step, unit, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
+  return (
+    <label className="axa-look-row">
+      <span>
+        {label}
+        <output>{`${Number(value.toFixed(step < 1 ? 1 : 0))}${unit}`}</output>
+      </span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
 
 /**
  * GLB Studio · the real 3D: the project's model as the 3D viewer shows it. Click to place a pin,
  * then set its icon, text, picture and the view the camera flies to.
  */
-export default function RealModelEditor({ complexId, modelUrl, projectName, pins: initial, saving, onSave, onClose }: Props) {
+export default function RealModelEditor({ complexId, modelUrl, projectName, pins: initial, look: initialLook, saving, onSave, onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const pinEls = useRef<Record<string, HTMLButtonElement | null>>({});
   const engineRef = useRef<Engine | null>(null);
@@ -94,6 +136,20 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const sel = pins.find((p) => p.id === selected) ?? null;
+  // fog & sun: null = the viewer's own (shown with its values)
+  const [look, setLook] = useState<ModelLook | null>(initialLook);
+  const shownLook = look ?? DEFAULT_LOOK;
+  const lookRef = useRef(shownLook);
+  lookRef.current = shownLook;
+  useEffect(() => engineRef.current?.applyLook(shownLook), [shownLook]);
+  const setFog = (patch: Partial<ModelLook["fog"]>) => {
+    setLook({ ...shownLook, fog: { ...shownLook.fog, ...patch } });
+    setDirty(true);
+  };
+  const setSun = (patch: Partial<ModelLook["sun"]>) => {
+    setLook({ ...shownLook, sun: { ...shownLook.sun, ...patch } });
+    setDirty(true);
+  };
 
   const edit = (id: string, patch: Partial<ModelPin>) => {
     setPins((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -121,17 +177,37 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // same light set-up as the 3D viewer, so the fog & sun look here as they will there
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdfe8f3);
+    const sky = skyTexture();
+    scene.background = sky;
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(1, 2, 1.2);
-    scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.6));
+    scene.environmentIntensity = 1.12;
+    const sun = new THREE.DirectionalLight(0xffffff, 6.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.00006;
+    sun.shadow.normalBias = 0.08;
+    Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 1, far: 900 });
+    sun.shadow.camera.updateProjectionMatrix();
+    scene.add(sun, sun.target, new THREE.HemisphereLight(0xdfeaf7, 0x8a7f70, 0.83));
+    const applyLook = (lk: ModelLook) => {
+      sun.color.set(lk.sun.color);
+      sun.intensity = lk.sun.strength;
+      sun.position.copy(sunDir(lk.sun.height, lk.sun.direction)).multiplyScalar(400);
+      sun.target.position.set(0, 0, 0);
+      sun.target.updateMatrixWorld();
+      scene.fog = lk.fog.on && lk.fog.amount > 0 ? new THREE.FogExp2(lk.fog.color, fogDensity(lk.fog.amount)) : null;
+    };
+    applyLook(lookRef.current);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -162,6 +238,14 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
           if (bb.getSize(new THREE.Vector3()).length() < totalDiag * 0.17) focus.union(bb);
         });
         if (focus.isEmpty()) focus.copy(total);
+        // shadows like the viewer: everything receives, the huge ground does not cast
+        root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || !m.geometry?.boundingBox) return;
+          const diag = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).getSize(new THREE.Vector3()).length();
+          m.castShadow = diag < totalDiag * 0.5;
+          m.receiveShadow = true;
+        });
         const center = focus.getCenter(new THREE.Vector3());
         root.position.sub(center);
         const radius = Math.max(focus.clone().translate(center.clone().negate()).getBoundingSphere(new THREE.Sphere()).radius, 1e-6);
@@ -221,6 +305,7 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
         }
         flight = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: target, t0: performance.now() };
       },
+      applyLook,
     };
 
     const resize = () => {
@@ -297,6 +382,7 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
         }
       });
       pmrem.dispose();
+      sky.dispose();
       renderer.dispose();
       host.removeChild(renderer.domElement);
     };
@@ -445,6 +531,45 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
         )}
         {note && <p className="ok">{note}</p>}
 
+        <details className="axa-look">
+          <summary>
+            Fog & sun <small className="muted">{look ? "set for this project" : "the viewer's own"}</small>
+          </summary>
+          <label className="axa-check">
+            <input type="checkbox" checked={shownLook.fog.on} onChange={(e) => setFog({ on: e.target.checked })} />
+            Fog / haze
+          </label>
+          {shownLook.fog.on && (
+            <>
+              <Slider label="Fog strength" value={shownLook.fog.amount} min={0} max={80} step={0.5} unit="%" onChange={(amount) => setFog({ amount })} />
+              <label className="axa-look-row color">
+                <span>Fog color</span>
+                <input type="color" value={shownLook.fog.color} onChange={(e) => setFog({ color: e.target.value })} />
+              </label>
+            </>
+          )}
+          <Slider label="Sun strength" value={shownLook.sun.strength} min={0} max={12} step={0.1} unit="" onChange={(strength) => setSun({ strength })} />
+          <Slider label="Sun height" value={shownLook.sun.height} min={5} max={85} step={1} unit="°" onChange={(height) => setSun({ height })} />
+          <Slider label="Sun direction" value={shownLook.sun.direction} min={0} max={359} step={1} unit="°" onChange={(direction) => setSun({ direction })} />
+          <label className="axa-look-row color">
+            <span>Sun color</span>
+            <input type="color" value={shownLook.sun.color} onChange={(e) => setSun({ color: e.target.value })} />
+          </label>
+          <p className="muted axa-look-tip">Low sun = long shadows. The 3D viewer shows the change once you save.</p>
+          {look && (
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => {
+                setLook(null);
+                setDirty(true);
+              }}
+            >
+              Back to the default fog & sun
+            </button>
+          )}
+        </details>
+
         <h3>Pins ({pins.length})</h3>
         <ul className="axa-links">
           {pins.map((p) => (
@@ -460,8 +585,8 @@ export default function RealModelEditor({ complexId, modelUrl, projectName, pins
 
         <footer>
           <button type="button" className="btn ghost" onClick={close}>Close</button>
-          <button type="button" className="btn" disabled={saving || !dirty || pins.some((p) => !p.title.trim())} onClick={() => void onSave(pins).then((ok) => ok && setDirty(false))}>
-            {saving ? "Saving…" : dirty ? "Save pins" : "Saved"}
+          <button type="button" className="btn" disabled={saving || !dirty || pins.some((p) => !p.title.trim())} onClick={() => void onSave(pins, look).then((ok) => ok && setDirty(false))}>
+            {saving ? "Saving…" : dirty ? "Save" : "Saved"}
           </button>
         </footer>
       </aside>

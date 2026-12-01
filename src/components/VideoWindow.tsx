@@ -7,7 +7,7 @@ import { IconClose } from "@/components/Icons";
 const YOUTUBE_ID = "xeLZAC8ffPw";
 
 /** Small window over the maquette with the project's YouTube video. Esc, the ✕ or a click outside closes it. */
-export default function VideoWindow({ onClose }: { onClose: () => void }) {
+export default function VideoWindow({ src, onClose }: { src?: string | null; onClose: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", key);
@@ -20,12 +20,17 @@ export default function VideoWindow({ onClose }: { onClose: () => void }) {
         <button type="button" className="vidwin-close" onClick={onClose} aria-label="إغلاق">
           <IconClose size={18} />
         </button>
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&rel=0&playsinline=1`}
-          title="فيديو المشروع"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-        />
+        {src ? (
+          // the video uploaded in the admin for this project
+          <video src={src} title="فيديو المشروع" controls autoPlay playsInline />
+        ) : (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&rel=0&playsinline=1`}
+            title="فيديو المشروع"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        )}
       </div>
     </div>
   );

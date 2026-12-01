@@ -17,6 +17,10 @@ export type TourMedia = {
   locationQuery: string;
   locationLat: number;
   locationLng: number;
+  /** city entered in the admin ("" = none) */
+  city: string;
+  /** project video uploaded in the admin. null = the built-in one (Villas Ajyad only); "" = no video */
+  videoUrl: string | null;
   contactEmail: string;
   contactTel: string;
   /** Agency mark (sidebar left) */
@@ -187,13 +191,49 @@ export function arabicProjectName(name: string) {
     .trim();
 }
 
+/** "18.35, 42.74" or a Google Maps link with the coordinates in it → [lat, lng]. */
+function coordsIn(text: string): [number, number] | null {
+  // the pin (!3d…!4d…) before the map's centre (@…)
+  const pats = [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /(?:^|[?&=\s(])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/];
+  for (const re of pats) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const lat = Number(m[1]);
+    const lng = Number(m[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return [lat, lng];
+  }
+  return null;
+}
+
+/**
+ * Where the project is. Villas Ajyad keeps its built-in place until the admin types another one;
+ * other projects use what the admin typed (address, plus code, coordinates, Google Maps link), else their city.
+ * "" = unknown (the tour hides the location button).
+ */
+export function projectLocation(cx: { slug?: string; name?: string; location_query?: string | null; city?: string | null } | undefined, slug: string) {
+  const typed = (cx?.location_query || "").trim();
+  // a new project gets its own name as location: that is not a place
+  const set = typed && typed.toLowerCase() !== (cx?.name || "").trim().toLowerCase() ? typed : "";
+  if (!set && (cx?.slug || slug) === COMPLEX.slug) {
+    return { locationQuery: COMPLEX.locationQuery, locationLat: COMPLEX.locationLat, locationLng: COMPLEX.locationLng };
+  }
+  const query = set || (cx?.city || "").trim();
+  const at = set ? coordsIn(set) : null;
+  return {
+    // a bare link is not a readable address: show the coordinates instead
+    locationQuery: at && /^https?:\/\//i.test(query) ? `${at[0].toFixed(6)}, ${at[1].toFixed(6)}` : query,
+    locationLat: at ? at[0] : NaN,
+    locationLng: at ? at[1] : NaN,
+  };
+}
+
 function emptyShell(slug: string, name?: string): TourMedia {
   return {
     slug,
     name: arabicProjectName(name || slug),
-    locationQuery: COMPLEX.locationQuery,
-    locationLat: COMPLEX.locationLat,
-    locationLng: COMPLEX.locationLng,
+    ...projectLocation(undefined, slug),
+    city: "",
+    videoUrl: slug === COMPLEX.slug ? null : "",
     contactEmail: COMPLEX.contactEmail,
     contactTel: COMPLEX.contactTel,
     logoUrl: "",
@@ -226,7 +266,11 @@ export function buildTour(payload: Payload, slug: string): TourMedia {
   const framesHigh = urls(assets, "frame_high");
   const gallery = urls(assets, "gallery");
   const split = splitGallery(gallery);
-  const branding = urls(assets, "branding");
+  const brandingAll = urls(assets, "branding");
+  // the project video is stored with the logos (slot "video")
+  const isVideo = (u: string) => /(^|\/)video\.[a-z0-9]+$/i.test(u.split("?")[0]);
+  const video = brandingAll.find(isVideo) || "";
+  const branding = brandingAll.filter((u) => !isVideo(u));
   const glb = urls(assets, "glb");
   const plans: Record<string, string> = {};
   sortAssets(assets, "plan").forEach((a) => {
@@ -258,9 +302,9 @@ export function buildTour(payload: Payload, slug: string): TourMedia {
   return {
     slug: cx?.slug || slug,
     name: arabicProjectName(cx?.name || slug),
-    locationQuery: COMPLEX.locationQuery,
-    locationLat: COMPLEX.locationLat,
-    locationLng: COMPLEX.locationLng,
+    ...projectLocation(cx, slug),
+    city: (cx?.city || "").trim(),
+    videoUrl: video || ((cx?.slug || slug) === COMPLEX.slug ? null : ""),
     contactEmail: COMPLEX.contactEmail,
     contactTel: COMPLEX.contactTel,
     logoUrl: agencyLogo,

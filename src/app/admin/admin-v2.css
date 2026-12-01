@@ -734,3 +734,19 @@
 /* 360 Tours · Preview / Save in the bar under the view (no hotspots column) */
 .axa-inside-bar .axa-editor-hint { flex: 1; min-width: 0; }
 .axa-inside-bar .btn.ghost { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+
+/* GLB Studio · fog & sun panel */
+.axa .axa-look { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: #fff; display: block; }
+.axa .axa-look summary { cursor: pointer; font-weight: 600; color: var(--ink); display: flex; align-items: baseline; gap: 8px; list-style: none; }
+.axa .axa-look summary::-webkit-details-marker { display: none; }
+.axa .axa-look summary::before { content: "▸"; font-size: 11px; color: var(--text); }
+.axa .axa-look[open] summary::before { content: "▾"; }
+.axa .axa-look[open] summary { margin-bottom: 10px; }
+.axa .axa-look .axa-check { margin-bottom: 8px; padding: 6px 0; }
+.axa .axa-look-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.axa .axa-look-row > span { display: flex; justify-content: space-between; align-items: center; }
+.axa .axa-look-row output { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+.axa .axa-look-row input[type="range"] { width: 100%; padding: 0; accent-color: #2453e6; }
+.axa .axa-look-row.color { flex-direction: row; justify-content: space-between; align-items: center; }
+.axa .axa-look-row input[type="color"] { width: 44px; height: 28px; padding: 2px; border-radius: 8px; cursor: pointer; }
+.axa .axa-look-tip { font-size: 12px; margin: 2px 0 8px; }

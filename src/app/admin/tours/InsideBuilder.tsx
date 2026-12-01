@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Visite360Engine, type TourData } from "@/viewer/Visite360Engine";
 import { arabizeTour } from "@/components/Visite360Viewer";
-import { withRoomBar } from "@/lib/layama";
+import { floorHint, withRoomBar } from "@/lib/layama";
 import { AiCamera, AiEye } from "../AdminIcons";
 
 /** Where the walk-through files are: the built-in one (Villas Ajyad) or one imported in the admin. */
@@ -149,15 +149,17 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
         <h3 className="axa-builder-h">Rooms</h3>
         {source.imported && <p className="muted axa-room-tip">Stand in the room, face the view, click <b>+</b>. Found a better view? Click 📷 on the room.</p>}
         <ul className="axa-room-list">
-          {(tour?.floors ?? []).map((f) => (
+          {(tour?.floors ?? []).map((f, fi) => (
             <li key={f.id}>
               {source.imported ? (
                 <div className="axa-floor-row">
                 <input
                   className="axa-floor-name"
                   dir="auto"
-                  size={Math.max(6, (floorNames[f.id] ?? f.label).length + 1)}
+                  size={Math.max(12, (floorNames[f.id] ?? f.label).length + 1)}
                   value={floorNames[f.id] ?? f.label}
+                  placeholder={`Name this floor (${floorHint(fi)})`}
+                  title="The floor button shows in the tour once it has a name and a room"
                   maxLength={30}
                   aria-label="Floor name"
                   onChange={(e) => {
@@ -225,7 +227,8 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
                 if (namesDirty && tour && onSaveTour) {
                   const named = withRoomBar({
                     ...tour,
-                    floors: tour.floors.map((f) => ({ ...f, label: floorNames[f.id]?.trim() || f.label })),
+                    // an emptied name hides the floor's button in the tour
+                    floors: tour.floors.map((f) => ({ ...f, label: floorNames[f.id] !== undefined ? floorNames[f.id].trim() : f.label })),
                     cameras: tour.cameras.map((c) => ({ ...c, lb: names[c.n]?.trim() || undefined, ...(looks[c.n] ? { l: looks[c.n] } : {}) })),
                   });
                   if (!(await onSaveTour(named))) return;

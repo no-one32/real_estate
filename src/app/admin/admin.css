@@ -296,6 +296,8 @@ a.admin-card:hover {
   margin: -4px 0 2px;
 }
 .invite-card .btn { width: 100%; justify-content: center; margin-top: 4px; }
+.settings-row .settings-wide { grid-column: 1 / -1; }
+.settings-row .settings-wide small { font-weight: 400; font-size: 12px; }
 .settings-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

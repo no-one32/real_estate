@@ -8,7 +8,10 @@ import type { TourCamera, TourData, TourFloor } from "@/viewer/Visite360Engine";
 export const walkthroughDir = (slug: string) => `${slug}/visite360`;
 
 const FACES = ["px", "nx", "py", "ny", "pz", "nz"] as const;
-const FLOOR_NAMES = ["الدور الأرضي", "الدور الأول", "الدور الثاني", "الدور الثالث", "الدور الرابع"];
+const FLOOR_NAMES = ["الدور الأرضي", "الدور الأول", "الدور الثاني", "الدور الثالث", "الدور الرابع", "الدور الخامس", "الدور السادس"];
+
+/** Suggested name for the n-th floor from the bottom (shown greyed in the builder until the admin types one). */
+export const floorHint = (i: number) => FLOOR_NAMES[i] ?? `الدور ${i + 1}`;
 
 /** A file path inside the walk-through folder that may be uploaded. */
 export function isWalkthroughFile(rel: string) {
@@ -51,12 +54,17 @@ export function floorsFromHeights(cameras: TourCamera[]): TourFloor[] {
     if (last && h - last[last.length - 1] <= 30) last.push(h);
     else groups.push([h]);
   }
-  let levels = groups.filter((g) => g.length >= 2).map((g) => g.reduce((a, b) => a + b, 0) / g.length);
+  const avg = (g: number[]) => g.reduce((a, b) => a + b, 0) / g.length;
+  const shared = groups.filter((g) => g.length >= 2).map(avg);
+  // a lone point far from every floor (a roof with one camera) is a floor of its own; one in between is on the stairs
+  const lone = groups.filter((g) => g.length === 1 && shared.every((l) => Math.abs(g[0] - l) >= 200)).map((g) => g[0]);
+  let levels = [...shared, ...lone].sort((a, b) => a - b);
   if (!levels.length) levels = [hs[0] ?? 0];
   const levelOf = (y: number) => levels.reduce((best, l, i) => (Math.abs(y - l) < Math.abs(y - levels[best]) ? i : best), 0);
   return levels.map((_, i) => ({
     id: `f${i + 1}`,
-    label: FLOOR_NAMES[i] ?? `الدور ${i + 1}`,
+    // no name until the admin types one: unnamed floors get no button in the tour
+    label: "",
     rooms: cameras.filter((c) => levelOf(c.p[1]) === i).map((c) => c.n),
   }));
 }

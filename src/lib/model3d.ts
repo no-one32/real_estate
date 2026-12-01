@@ -31,16 +31,54 @@ export type ModelPin = {
   minElev?: number;
 };
 
+/**
+ * Fog and sun of the 3D viewer, set in GLB Studio. The model is scaled to a 100-unit radius in the viewer,
+ * so the same values look the same on any project.
+ */
+export type ModelLook = {
+  fog: {
+    on: boolean;
+    /** "#rrggbb" */
+    color: string;
+    /** how hazy the edge of the project looks, in % (0–80) */
+    amount: number;
+  };
+  sun: {
+    /** light strength (0–12) */
+    strength: number;
+    /** degrees above the horizon (5–85): low = long shadows */
+    height: number;
+    /** compass direction the light comes from, degrees (0–359) */
+    direction: number;
+    /** "#rrggbb" */
+    color: string;
+  };
+};
+
+/** The viewer's built-in look (webgl/public/viewer/app.js): light haze, low white sun on the left. */
+export const DEFAULT_LOOK: ModelLook = {
+  fog: { on: true, color: "#c9d5e2", amount: 1.2 },
+  sun: { strength: 6.5, height: 18, direction: 121, color: "#fff2e0" },
+};
+
+/** Fog amount (% haze at the project's edge, 100 units away) → FogExp2 density. */
+export const fogDensity = (amount: number) => {
+  const h = Math.min(0.85, Math.max(0, amount / 100));
+  return Math.sqrt(-Math.log(1 - h)) / 100;
+};
+
 export type ModelConfig = {
   version: 1;
   /** uploaded model; null = the viewer keeps its own file */
   modelUrl: string | null;
   /** null = never edited (the viewer keeps its built-in pins) */
   pins: ModelPin[] | null;
+  /** fog and sun; null = never edited (the viewer keeps its own) */
+  look?: ModelLook | null;
   updatedAt?: string;
 };
 
-export const EMPTY_MODEL_CONFIG: ModelConfig = { version: 1, modelUrl: null, pins: null };
+export const EMPTY_MODEL_CONFIG: ModelConfig = { version: 1, modelUrl: null, pins: null, look: null };
 export const modelConfigPath = (slug: string) => `${slug}/config/model-pins.json`;
 export const modelDir = (slug: string) => `${slug}/model3d`;
 
@@ -56,6 +94,29 @@ const lines = (v: unknown, max: number) =>
     .map((x) => str(x, 800)?.trim())
     .filter((x): x is string => !!x)
     .slice(0, max);
+
+const hex = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback);
+const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
+  const n = num(v);
+  return n === null ? fallback : Math.min(hi, Math.max(lo, n));
+};
+
+export function cleanLook(raw: unknown): ModelLook | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const f = (o.fog && typeof o.fog === "object" ? o.fog : {}) as Record<string, unknown>;
+  const s = (o.sun && typeof o.sun === "object" ? o.sun : {}) as Record<string, unknown>;
+  const d = DEFAULT_LOOK;
+  return {
+    fog: { on: f.on !== false, color: hex(f.color, d.fog.color), amount: clamp(f.amount, 0, 80, d.fog.amount) },
+    sun: {
+      strength: clamp(s.strength, 0, 12, d.sun.strength),
+      height: clamp(s.height, 5, 85, d.sun.height),
+      direction: ((clamp(s.direction, -360, 720, d.sun.direction) % 360) + 360) % 360,
+      color: hex(s.color, d.sun.color),
+    },
+  };
+}
 
 export function cleanModelConfig(raw: unknown): ModelConfig {
   const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -99,6 +160,7 @@ export function cleanModelConfig(raw: unknown): ModelConfig {
     version: 1,
     modelUrl: modelUrl && /^https:\/\//.test(modelUrl) ? modelUrl : null,
     pins,
+    look: cleanLook(src.look),
     updatedAt: str(src.updatedAt, 40),
   };
 }

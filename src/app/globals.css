@@ -7125,7 +7125,8 @@ html.phone-layout .discover-sound { right: 16px; width: 40px; height: 40px; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   animation: vidwin-pop 0.22s ease;
 }
-.vidwin iframe {
+.vidwin iframe,
+.vidwin video {
   display: block;
   width: 100%;
   height: 100%;
