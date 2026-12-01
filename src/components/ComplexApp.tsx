@@ -3015,15 +3015,15 @@ function VillaTour({
                 </div>
               ) : null}
             </>
-          ) : !tour.walkthrough && tour.slug !== COMPLEX.slug ? (
-            // a new project: no walk-through imported yet → nothing (never Villas Ajyad's rooms and buttons)
-            <div className="detail-visit visite360">
-              <div className="visite360-loading" dir="rtl">
-                <span>الجولة 360° غير متوفرة بعد</span>
-              </div>
-            </div>
           ) : (
-            <Visite360Viewer className="detail-visit" startId={tour.walkthrough ? undefined : "10000"} hotspots={insideHotspots} base={tour.walkthrough} />
+            <Visite360Viewer
+              className="detail-visit"
+              startId={tour.walkthrough ? undefined : "10000"}
+              hotspots={insideHotspots}
+              base={tour.walkthrough}
+              // a new project on the built-in walk-through: white circles only, none of Villas Ajyad's names/buttons
+              bare={!tour.walkthrough && tour.slug !== COMPLEX.slug}
+            />
           )}
           <button
             type="button"

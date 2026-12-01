@@ -47,6 +47,9 @@ type Props = {
   hotspots?: TourHotspot[] | null;
   /** folder of a walk-through imported in the admin (tour.json, mesh.glb, images). Not given → the built-in one. */
   base?: string | null;
+  /** another project shown on the built-in walk-through: keep the images and white circles, drop its room/floor names,
+   *  buttons and hotspots (only what the admin added for this project shows). */
+  bare?: boolean;
 };
 
 /**
@@ -54,7 +57,7 @@ type Props = {
  * drag to look, wheel/pinch to zoom, click the floor to glide to the nearest ring,
  * rooms rail + floors to jump.
  */
-export default function Visite360Viewer({ className, startId, hotspots, base }: Props) {
+export default function Visite360Viewer({ className, startId, hotspots, base, bare }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -83,8 +86,16 @@ export default function Visite360Viewer({ className, startId, hotspots, base }: 
       try {
         const res = await fetch(base ? `${base}/tour.json` : visite360TourUrl());
         if (!res.ok) throw new Error(`tour.json ${res.status}`);
-        const data = arabizeTour((await res.json()) as TourData);
+        let data = arabizeTour((await res.json()) as TourData);
         if (disposed) return;
+        if (bare) {
+          data = {
+            ...data,
+            floors: (data.floors ?? []).map((f) => ({ ...f, label: "", rooms: [] })),
+            cameras: data.cameras.map((c) => ({ ...c, lb: undefined })),
+            hotspots: [],
+          };
+        }
         if (startId && data.cameras.some((c) => c.n === startId)) data.startCamera = startId;
         if (hotspots) data.hotspots = hotspots;
         setTour(data);
@@ -119,7 +130,7 @@ export default function Visite360Viewer({ className, startId, hotspots, base }: 
       engineRef.current = null;
       engine?.dispose();
     };
-  }, [startId, hotspots, base]);
+  }, [startId, hotspots, base, bare]);
 
   // ------------------------------------------------------------ derived UI
   const camById = useMemo(() => new Map((tour?.cameras ?? []).map((c) => [c.n, c])), [tour]);
