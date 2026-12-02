@@ -92,7 +92,7 @@ export default function Visite360Viewer({ className, startId, hotspots, base, ba
           data = {
             ...data,
             floors: (data.floors ?? []).map((f) => ({ ...f, label: "", rooms: [] })),
-            cameras: data.cameras.map((c) => ({ ...c, lb: undefined })),
+            cameras: data.cameras.map((c) => ({ ...c, lb: undefined, rl: undefined })),
             hotspots: [],
           };
         }

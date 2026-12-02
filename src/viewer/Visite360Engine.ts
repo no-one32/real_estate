@@ -41,8 +41,10 @@ export type TourCamera = {
   l: LayamaVec;
   /** Visibility row: c[j] !== 0 → camera j may be reached from this one. */
   c?: number[];
-  /** Room label (shown on rings + hover pill). */
+  /** Room label (rooms bar; also shown on rings + hover pill unless `rl` is set). */
   lb?: string;
+  /** White-circle label typed in the admin (imported walk-throughs). Set — even "" — it replaces `lb` on the ring. */
+  rl?: string;
   floor?: string;
 };
 
@@ -325,7 +327,7 @@ export class Visite360Engine {
     this.cams = opts.tour.cameras.map((c) => ({
       id: c.n,
       alias: c.a,
-      label: c.lb,
+      label: c.rl !== undefined ? c.rl || undefined : c.lb,
       floor: c.floor,
       pos: this.toWorld(c.p),
       lookat: this.toWorld(c.l),
@@ -406,6 +408,12 @@ export class Visite360Engine {
     this.cams[i].lookat = this.toWorld(look);
     this.cams[i].authoredLook = true;
     this.viewTargets.delete(i);
+  }
+
+  /** Admin builder: the name written on a point's white circle (empty → no name). */
+  setCircleLabel(id: string, label: string) {
+    const cam = this.cams.find((c) => c.id === id);
+    if (cam) cam.label = label.trim() || undefined;
   }
 
   /** Admin builder: replace the hotspots shown (the public tour sets them once through `tour.hotspots`). */

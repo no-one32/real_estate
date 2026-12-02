@@ -34,6 +34,8 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
   const [names, setNames] = useState<Record<string, string>>({});
   const [namesDirty, setNamesDirty] = useState(false);
   const [floorNames, setFloorNames] = useState<Record<string, string>>({});
+  // imported walk-throughs: the name written on each white circle — typed by the admin, separate from the room name
+  const [circleNames, setCircleNames] = useState<Record<string, string>>({});
   // imported walk-throughs: the points the admin made rooms (with "+ Add room"), in the order added
   const [added, setAdded] = useState<string[]>([]);
   // the view each room opens on (where the admin was looking when adding it / "Use this view")
@@ -55,6 +57,7 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
         if (disposed) return;
         if (!source.imported) data.startCamera = "10000";
         setNames(Object.fromEntries(raw.cameras.map((c) => [c.n, c.lb ?? ""])));
+        setCircleNames(Object.fromEntries(raw.cameras.map((c) => [c.n, c.rl ?? c.lb ?? ""])));
         setAdded(raw.cameras.filter((c) => c.lb?.trim()).map((c) => c.n));
         data.hotspots = [];
         setTour(data);
@@ -217,6 +220,23 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
         </div>
         <div className="axa-inside-bar">
           <span className="axa-editor-hint">{`You are in: ${roomName(here)} · click a white circle to walk, drag to look`}</span>
+          {source.imported && here && (
+            <input
+              className="axa-circle-name"
+              dir="auto"
+              value={circleNames[here] ?? ""}
+              maxLength={40}
+              placeholder="Name of this white circle…"
+              title="The name written on the white circle where you stand (seen from the other circles)"
+              aria-label="Name of this white circle"
+              onChange={(e) => {
+                const v = e.target.value;
+                setCircleNames((all) => ({ ...all, [here]: v }));
+                engineRef.current?.setCircleLabel(here, v);
+                setNamesDirty(true);
+              }}
+            />
+          )}
           <a className="btn ghost" href={`/digital-twins/${projectSlug}`} target="_blank" rel="noreferrer"><AiEye size={16} />Preview</a>
           <button
             type="button"
@@ -229,7 +249,12 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
                     ...tour,
                     // an emptied name hides the floor's button in the tour
                     floors: tour.floors.map((f) => ({ ...f, label: floorNames[f.id] !== undefined ? floorNames[f.id].trim() : f.label })),
-                    cameras: tour.cameras.map((c) => ({ ...c, lb: names[c.n]?.trim() || undefined, ...(looks[c.n] ? { l: looks[c.n] } : {}) })),
+                    cameras: tour.cameras.map((c) => {
+                      const lb = names[c.n]?.trim() || undefined;
+                      // "" keeps a room's circle blank instead of falling back to the room name
+                      const rl = circleNames[c.n]?.trim() || (lb ? "" : undefined);
+                      return { ...c, lb, rl, ...(looks[c.n] ? { l: looks[c.n] } : {}) };
+                    }),
                   });
                   if (!(await onSaveTour(named))) return;
                   setNamesDirty(false);

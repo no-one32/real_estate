@@ -39,8 +39,8 @@ export default function WalkthroughImport({ complexId, projectName, onDone, onEr
     const prev = await fetch(`/api/admin/walkthrough?complexId=${complexId}`).then((r) => r.json()).catch(() => null);
     const prevTour = prev?.tour as TourData | null;
     if (prevTour?.cameras) {
-      const names = new Map(prevTour.cameras.map((c) => [c.n, c.lb]));
-      tour.cameras = tour.cameras.map((c) => ({ ...c, lb: names.get(c.n) || undefined }));
+      const names = new Map(prevTour.cameras.map((c) => [c.n, c]));
+      tour.cameras = tour.cameras.map((c) => ({ ...c, lb: names.get(c.n)?.lb || undefined, rl: names.get(c.n)?.rl }));
     }
 
     const sb = createBrowserSupabase();
