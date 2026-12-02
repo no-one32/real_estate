@@ -57,7 +57,13 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
         if (disposed) return;
         if (!source.imported) data.startCamera = "10000";
         setNames(Object.fromEntries(raw.cameras.map((c) => [c.n, c.lb ?? ""])));
-        setCircleNames(Object.fromEntries(raw.cameras.map((c) => [c.n, c.rl ?? c.lb ?? ""])));
+        // a circle shows only the name typed for it — never the room name
+        if (source.imported) {
+          // saved before circles had their own names: Save is on so the room names come off the circles
+          if (data.cameras.some((c) => c.rl === undefined && c.lb?.trim())) setNamesDirty(true);
+          data.cameras = data.cameras.map((c) => ({ ...c, rl: c.rl ?? "" }));
+        }
+        setCircleNames(Object.fromEntries(raw.cameras.map((c) => [c.n, c.rl ?? ""])));
         setAdded(raw.cameras.filter((c) => c.lb?.trim()).map((c) => c.n));
         data.hotspots = [];
         setTour(data);
@@ -251,8 +257,8 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
                     floors: tour.floors.map((f) => ({ ...f, label: floorNames[f.id] !== undefined ? floorNames[f.id].trim() : f.label })),
                     cameras: tour.cameras.map((c) => {
                       const lb = names[c.n]?.trim() || undefined;
-                      // "" keeps a room's circle blank instead of falling back to the room name
-                      const rl = circleNames[c.n]?.trim() || (lb ? "" : undefined);
+                      // "" keeps the circle blank instead of falling back to the room name
+                      const rl = circleNames[c.n]?.trim() ?? "";
                       return { ...c, lb, rl, ...(looks[c.n] ? { l: looks[c.n] } : {}) };
                     }),
                   });
