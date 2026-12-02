@@ -160,7 +160,7 @@ export default function AdminShell({ children, search, onSearch, searchPlacehold
       <div className="axa-watermark" aria-hidden="true" />
       <aside className="axa-side">
         <Link href="/admin/dashboard" className="axa-logo" aria-label="Dashboard">
-          <img src="/branding/designscape-vertical.png" alt="Designscape" width={85} height={146} />
+          <img src="/branding/axis.png" alt="Axis" width={104} height={136} />
         </Link>
         <nav className="axa-nav" aria-label="Admin">
           {NAV.map((n) => {
