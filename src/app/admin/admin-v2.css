@@ -750,5 +750,10 @@
 .axa .axa-look-row.color { flex-direction: row; justify-content: space-between; align-items: center; }
 .axa .axa-look-row input[type="color"] { width: 44px; height: 28px; padding: 2px; border-radius: 8px; cursor: pointer; }
 .axa .axa-look-tip { font-size: 12px; margin: 2px 0 8px; }
-.axa-inside-bar .axa-circle-name { flex: none; width: 220px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 14px; }
-.axa-inside-bar .axa-circle-name::placeholder { color: rgba(255, 255, 255, 0.55); }
+/* white-circle name: pencil button → dark field (stays dark while typing) */
+.axa-inside-bar .axa-circle-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; max-width: 220px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.axa-inside-bar .axa-circle-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.axa-inside-bar .axa-circle-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.axa-inside-bar input.axa-circle-name,
+.axa-inside-bar input.axa-circle-name:focus { flex: none; width: 220px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.35); background: #1b2638; color: #fff; font-size: 14px; outline: none; box-shadow: none; }
+.axa-inside-bar input.axa-circle-name::placeholder { color: rgba(255, 255, 255, 0.5); }

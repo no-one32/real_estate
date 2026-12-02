@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Visite360Engine, type TourData } from "@/viewer/Visite360Engine";
 import { arabizeTour } from "@/components/Visite360Viewer";
 import { floorHint, withRoomBar } from "@/lib/layama";
-import { AiCamera, AiEye } from "../AdminIcons";
+import { AiCamera, AiEye, AiPencil } from "../AdminIcons";
 
 /** Where the walk-through files are: the built-in one (Villas Ajyad) or one imported in the admin. */
 export type WalkthroughSource = { tourUrl: string; base: string; imageBase: string; imported: boolean };
@@ -36,6 +36,7 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
   const [floorNames, setFloorNames] = useState<Record<string, string>>({});
   // imported walk-throughs: the name written on each white circle — typed by the admin, separate from the room name
   const [circleNames, setCircleNames] = useState<Record<string, string>>({});
+  const [editingCircle, setEditingCircle] = useState(false);
   // imported walk-throughs: the points the admin made rooms (with "+ Add room"), in the order added
   const [added, setAdded] = useState<string[]>([]);
   // the view each room opens on (where the admin was looking when adding it / "Use this view")
@@ -226,14 +227,14 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
         </div>
         <div className="axa-inside-bar">
           <span className="axa-editor-hint">{`You are in: ${roomName(here)} · click a white circle to walk, drag to look`}</span>
-          {source.imported && here && (
+          {source.imported && here && (editingCircle ? (
             <input
               className="axa-circle-name"
               dir="auto"
+              autoFocus
               value={circleNames[here] ?? ""}
               maxLength={40}
               placeholder="Name of this white circle…"
-              title="The name written on the white circle where you stand (seen from the other circles)"
               aria-label="Name of this white circle"
               onChange={(e) => {
                 const v = e.target.value;
@@ -241,8 +242,20 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
                 engineRef.current?.setCircleLabel(here, v);
                 setNamesDirty(true);
               }}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && setEditingCircle(false)}
+              onBlur={() => setEditingCircle(false)}
             />
-          )}
+          ) : (
+            <button
+              type="button"
+              className="axa-circle-btn"
+              title="Name the white circle where you stand (seen from the other circles)"
+              onClick={() => setEditingCircle(true)}
+            >
+              <AiPencil size={15} />
+              <span dir="auto">{circleNames[here]?.trim() || "Name this circle"}</span>
+            </button>
+          ))}
           <a className="btn ghost" href={`/digital-twins/${projectSlug}`} target="_blank" rel="noreferrer"><AiEye size={16} />Preview</a>
           <button
             type="button"
