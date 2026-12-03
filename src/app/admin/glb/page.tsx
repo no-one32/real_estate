@@ -10,7 +10,7 @@ import { BUILT_IN_MODEL_PINS } from "@/lib/model3d-builtin";
 import { AiCube, AiEye, AiLink, AiPin, AiUpload } from "../AdminIcons";
 
 /** Where the 3D viewer (webgl project) is online, e.g. https://3d.example.com — set in Vercel env. */
-const VIEWER_URL = (process.env.NEXT_PUBLIC_3D_VIEWER_URL || "").replace(/\/$/, "");
+const VIEWER_URL = (process.env.NEXT_PUBLIC_3D_VIEWER_URL || "https://3d.axisstudio.tech").replace(/\/$/, "");
 /** The 3D viewer showing one project's saved model, pins, fog & sun. */
 const viewerUrl = (slug: string) => (VIEWER_URL ? `${VIEWER_URL}/viewer/?project=${encodeURIComponent(slug)}` : null);
 
