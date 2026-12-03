@@ -10,7 +10,7 @@ import { AiCamera, AiEye, AiPencil } from "../AdminIcons";
 export type WalkthroughSource = { tourUrl: string; base: string; imageBase: string; imported: boolean };
 
 type Props = {
-  projectSlug: string;
+  projectId: string;
   source: WalkthroughSource;
   /** imported walk-throughs: saves tour.json with the room names */
   onSaveTour?: (tour: TourData) => Promise<boolean>;
@@ -21,7 +21,7 @@ type Props = {
  * The villa walk-through: walk with the white circles, name the floors and the rooms (the tour's rooms bar)
  * and choose the view each room opens on.
  */
-export default function InsideBuilder({ projectSlug, source, onSaveTour, saving }: Props) {
+export default function InsideBuilder({ projectId, source, onSaveTour, saving }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Visite360Engine | null>(null);
@@ -256,7 +256,7 @@ export default function InsideBuilder({ projectSlug, source, onSaveTour, saving 
               <span dir="auto">{circleNames[here]?.trim() || "Name this circle"}</span>
             </button>
           ))}
-          <a className="btn ghost" href={`/digital-twins/${projectSlug}`} target="_blank" rel="noreferrer"><AiEye size={16} />Preview</a>
+          <a className="btn ghost" href={`/admin/tours/preview?id=${projectId}`} target="_blank" rel="noreferrer"><AiEye size={16} />Preview</a>
           <button
             type="button"
             className="btn"

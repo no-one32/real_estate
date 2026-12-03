@@ -94,7 +94,7 @@ export default function ToursPage() {
         <>
           <InsideBuilder
             key={`${open.id}-${version}`}
-            projectSlug={open.slug}
+            projectId={open.id}
             source={source}
             onSaveTour={source.imported ? saveTour : undefined}
             saving={saving}
