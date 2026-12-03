@@ -11,6 +11,8 @@ import { AiCube, AiEye, AiLink, AiPin, AiUpload } from "../AdminIcons";
 
 /** Where the 3D viewer (webgl project) is online, e.g. https://3d.example.com — set in Vercel env. */
 const VIEWER_URL = (process.env.NEXT_PUBLIC_3D_VIEWER_URL || "").replace(/\/$/, "");
+/** The 3D viewer showing one project's saved model, pins, fog & sun. */
+const viewerUrl = (slug: string) => (VIEWER_URL ? `${VIEWER_URL}/viewer/?project=${encodeURIComponent(slug)}` : null);
 
 /** Above this a GLB is slow on phones; it should be compressed (Draco / meshopt, smaller textures) before upload. */
 const HEAVY_MB = 25;
@@ -186,9 +188,17 @@ export default function GlbStudioPage() {
                       Pins, fog & sun
                     </button>
                   )}
-                  {c?.modelUrl && VIEWER_URL && (
-                    <a className="icon-btn" href={`${VIEWER_URL}/viewer/?project=${p.slug}`} target="_blank" rel="noreferrer" title="Open the 3D viewer" aria-label="Open the 3D viewer"><AiEye size={16} /></a>
-                  )}
+                  {c?.modelUrl && (VIEWER_URL ? (
+                    <a className="btn ghost small" href={viewerUrl(p.slug)!} target="_blank" rel="noreferrer" title="Open the 3D viewer with the saved pins">
+                      <AiEye size={15} />
+                      Preview
+                    </a>
+                  ) : (
+                    <button type="button" className="btn ghost small" disabled title="The 3D viewer's address (NEXT_PUBLIC_3D_VIEWER_URL) is not set">
+                      <AiEye size={15} />
+                      Preview
+                    </button>
+                  ))}
                   {c?.modelUrl && (
                     <button type="button" className="icon-btn" title="Copy model link" aria-label="Copy model link" onClick={() => void copy(c.modelUrl!)}><AiLink size={16} /></button>
                   )}
