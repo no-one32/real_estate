@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServiceSupabase } from "@/lib/supabase/service";
-import { brevoConfigured, inviteEmail, resetEmail, sendMail } from "@/lib/mail";
+import { brevoConfigured, inviteEmail, sendMail } from "@/lib/mail";
 import { addMember } from "@/lib/members";
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -78,7 +78,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: generated.error?.message || "Could not create invite link" }, { status: 400 });
     }
     userId = generated.data.user?.id ?? null;
-    const mail = linkType === "invite" ? inviteEmail(fullName, generated.data.properties.action_link) : resetEmail(generated.data.properties.action_link);
+    // a first invitation and "Resend invitation" both send the welcome email (the link sets the password either way)
+    const mail = inviteEmail(fullName, generated.data.properties.action_link, appUrl(req));
     const sent = await sendMail({ to: email, ...mail });
     if (!sent.ok) return NextResponse.json({ error: `Email failed: ${sent.error}` }, { status: 502 });
     via = "brevo";
