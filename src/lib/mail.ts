@@ -5,14 +5,57 @@ type MailInput = {
   text: string;
 };
 
-export function brevoConfigured() {
-  return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_FROM_EMAIL);
+/** A setting from Vercel, without stray spaces, quotes or line breaks around it. */
+function env(name: string) {
+  return (process.env[name] || "").trim().replace(/^["']+|["']+$/g, "").trim();
 }
 
-export async function sendMail({ to, subject, html, text }: MailInput) {
-  const key = process.env.BREVO_API_KEY;
-  const from = process.env.BREVO_FROM_EMAIL;
-  const name = process.env.BREVO_FROM_NAME || "AXIS";
+/** Gmail: GMAIL_USER (the address) + GMAIL_APP_PASSWORD (Google account → Security → App passwords). */
+function gmailConfigured() {
+  return Boolean(env("GMAIL_USER") && env("GMAIL_APP_PASSWORD"));
+}
+
+/** An email can be sent: through Gmail when it is set, otherwise through Brevo. */
+export function brevoConfigured() {
+  return gmailConfigured() || Boolean(env("BREVO_API_KEY") && env("BREVO_FROM_EMAIL"));
+}
+
+/** Name shown as the sender (BREVO_FROM_NAME, e.g. "Designscape"). */
+function senderName() {
+  return env("BREVO_FROM_NAME") || "Designscape";
+}
+
+/**
+ * Sends one email. Through Gmail when GMAIL_USER + GMAIL_APP_PASSWORD are set: the email really comes
+ * from that Gmail account, so Gmail shows its profile photo (the logo) next to it. Otherwise through Brevo.
+ */
+export async function sendMail(input: MailInput) {
+  if (gmailConfigured()) return sendWithGmail(input);
+  return sendWithBrevo(input);
+}
+
+async function sendWithGmail({ to, subject, html, text }: MailInput) {
+  const user = env("GMAIL_USER");
+  // Google shows the app password in groups of 4 ("abcd efgh ijkl mnop"): the spaces are not part of it
+  const pass = env("GMAIL_APP_PASSWORD").replace(/\s+/g, "");
+  try {
+    const { createTransport } = await import("nodemailer");
+    const transport = createTransport({ service: "gmail", auth: { user, pass } });
+    await transport.sendMail({ from: { name: senderName(), address: user }, to, subject, html, text });
+    return { ok: true as const };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    // wrong address / app password, or 2-Step Verification is off
+    if (/invalid login|username and password not accepted|535/i.test(message)) {
+      return { ok: false as const, error: "Gmail refused the login: check GMAIL_USER and GMAIL_APP_PASSWORD in Vercel (app password, not the normal password)" };
+    }
+    return { ok: false as const, error: message.slice(0, 300) };
+  }
+}
+
+async function sendWithBrevo({ to, subject, html, text }: MailInput) {
+  const key = env("BREVO_API_KEY");
+  const from = env("BREVO_FROM_EMAIL");
   if (!key || !from) {
     return { ok: false as const, error: "Brevo is not configured" };
   }
@@ -24,7 +67,7 @@ export async function sendMail({ to, subject, html, text }: MailInput) {
       "api-key": key,
     },
     body: JSON.stringify({
-      sender: { email: from, name },
+      sender: { email: from, name: senderName() },
       to: [{ email: to }],
       subject,
       htmlContent: html,
