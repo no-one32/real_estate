@@ -385,8 +385,13 @@ export default function ComplexApp({ slug, initialTour, initialVilla }: { slug: 
 
   return (
     <TourCtx.Provider value={tour}>
-      {splash && <ChargeSplash />}
-      <ComplexStage tour={tour} introOpen={!entered} onEnter={() => setEntered(true)} initialVilla={initialVilla} />
+      {/* while « جارٍ الشحن » shows, only the intro video loads; the maquette, the villa photos and the
+          rest start when it closes (the stage mounts then), so the video gets the whole connection */}
+      {splash ? (
+        <ChargeSplash />
+      ) : (
+        <ComplexStage tour={tour} introOpen={!entered} onEnter={() => setEntered(true)} initialVilla={initialVilla} />
+      )}
     </TourCtx.Provider>
   );
 }
