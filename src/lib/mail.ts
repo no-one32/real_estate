@@ -44,7 +44,7 @@ export async function sendMail({ to, subject, html, text }: MailInput) {
  */
 export function inviteEmail(_name: string, link: string, siteUrl: string) {
   const site = siteUrl.replace(/\/$/, "");
-  const hero = `${site}/email/designscape-hero.png`;
+  const logo = `${site}/email/designscape-logo-white.png`;
   const video = `${site}/help/client-guide.mp4`;
   const thumb = `${site}/email/client-guide-thumb.jpg`;
   const href = escapeAttr(link);
@@ -78,16 +78,20 @@ export function inviteEmail(_name: string, link: string, siteUrl: string) {
 
 <table dir="rtl" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden;">
 
-<!-- Hero -->
+<!-- Hero: the title on the right, the Designscape logo on the left -->
 <tr>
-<td dir="rtl" style="background-color:#0b1424; padding:0;">
-<img src="${hero}" width="600" alt="Designscape" style="color:#ffffff; font-size:22px; font-weight:bold; text-align:center; display:block; width:100%; max-width:600px; height:auto; border:0;">
+<td style="background-color:#0b1424; padding:36px 32px;">
+<table dir="ltr" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td dir="ltr" width="42%" align="left" valign="middle" style="width:42%; padding:0 16px 0 0; text-align:left;">
+<img src="${logo}" width="200" alt="Designscape" style="color:#ffffff; font-size:20px; font-weight:bold; display:block; width:100%; max-width:200px; height:auto; border:0;">
 </td>
-</tr>
-<tr>
-<td dir="rtl" align="right" style="background-color:#0b1424; padding:0 32px 36px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
+<td dir="rtl" width="58%" align="right" valign="middle" style="width:58%; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
 <p dir="rtl" style="margin:0 0 8px 0; font-size:26px; line-height:1.5; font-weight:bold; color:#ffffff;">مرحباً بك في<br>بوابتك الرقمية</p>
 <p dir="rtl" style="margin:0; font-size:15px; line-height:1.8; color:#c9d3e0;">لإدارة ومتابعة مشروعك بكل سهولة</p>
+</td>
+</tr>
+</table>
 </td>
 </tr>
 
