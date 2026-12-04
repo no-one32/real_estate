@@ -71,58 +71,59 @@ export function inviteEmail(_name: string, link: string, siteUrl: string) {
 <style>body, table, td, p, a { font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; }</style>
 <title>مرحباً بك في بوابتك الرقمية</title>
 </head>
-<body style="margin:0; padding:0; background-color:#f1f4f8;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f4f8;">
+<body dir="rtl" style="margin:0; padding:0; background-color:#f1f4f8;">
+<table dir="rtl" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f4f8;">
 <tr>
-<td align="center" style="padding:24px 12px;">
+<td dir="rtl" align="center" style="padding:24px 12px;">
 
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden;">
+<table dir="rtl" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden;">
 
 <!-- Hero -->
 <tr>
-<td style="background-color:#0b1424; padding:0;">
-<img src="${hero}" width="600" alt="Designscape" style="display:block; width:100%; max-width:600px; height:auto; border:0;">
+<td dir="rtl" style="background-color:#0b1424; padding:0;">
+<img src="${hero}" width="600" alt="Designscape" style="color:#ffffff; font-size:22px; font-weight:bold; text-align:center; display:block; width:100%; max-width:600px; height:auto; border:0;">
 </td>
 </tr>
 <tr>
-<td style="background-color:#0b1424; padding:0 32px 36px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right;">
-<p style="margin:0 0 8px 0; font-size:26px; line-height:1.5; font-weight:bold; color:#ffffff;">مرحباً بك في<br>بوابتك الرقمية</p>
-<p style="margin:0; font-size:15px; line-height:1.8; color:#c9d3e0;">لإدارة ومتابعة مشروعك بكل سهولة</p>
+<td dir="rtl" align="right" style="background-color:#0b1424; padding:0 32px 36px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
+<p dir="rtl" style="margin:0 0 8px 0; font-size:26px; line-height:1.5; font-weight:bold; color:#ffffff;">مرحباً بك في<br>بوابتك الرقمية</p>
+<p dir="rtl" style="margin:0; font-size:15px; line-height:1.8; color:#c9d3e0;">لإدارة ومتابعة مشروعك بكل سهولة</p>
 </td>
 </tr>
 
 <!-- Welcome -->
 <tr>
-<td style="padding:36px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right;">
-<div style="width:48px; height:3px; background-color:#1a6fe0; margin:0 0 18px 0;"></div>
-<p style="margin:0 0 12px 0; font-size:22px; font-weight:bold; color:#0b1424;">مرحباً بك،</p>
-<p style="margin:0 0 16px 0; font-size:16px; line-height:1.9; color:#1f2a3a;">يسعدنا أن نرحّب بك في بوابتك الرقمية الخاصة بمشروعك.</p>
-<p style="margin:0 0 16px 0; font-size:16px; line-height:1.9; color:#1f2a3a;">تم إنشاء بوابتك لتمنحك تجربة سهلة ومتكاملة لمتابعة مشروعك، واستعراض الوحدات والتفاصيل والمعلومات الخاصة به، كل ذلك من مكان واحد.</p>
+<td dir="rtl" align="right" style="padding:36px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
+<table dir="rtl" role="presentation" align="right" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;"><tr><td width="48" height="3" bgcolor="#1a6fe0" style="width:48px; height:3px; font-size:0; line-height:0; background-color:#1a6fe0;">&nbsp;</td></tr></table>
+<div style="clear:both; height:0; line-height:0; font-size:0;"></div>
+<p dir="rtl" style="margin:0 0 12px 0; font-size:22px; font-weight:bold; color:#0b1424;">مرحباً بك،</p>
+<p dir="rtl" style="margin:0 0 16px 0; font-size:16px; line-height:1.9; color:#1f2a3a;">يسعدنا أن نرحّب بك في بوابتك الرقمية الخاصة بمشروعك.</p>
+<p dir="rtl" style="margin:0 0 16px 0; font-size:16px; line-height:1.9; color:#1f2a3a;">تم إنشاء بوابتك لتمنحك تجربة سهلة ومتكاملة لمتابعة مشروعك، واستعراض الوحدات والتفاصيل والمعلومات الخاصة به، كل ذلك من مكان واحد.</p>
 </td>
 </tr>
 
 <!-- Guide section -->
 <tr>
-<td style="padding:16px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right;">
-<p style="margin:0 0 8px 0; font-size:18px; font-weight:bold; color:#0b1424;">دليل استخدام البوابة</p>
-<p style="margin:0 0 20px 0; font-size:15px; line-height:1.9; color:#1f2a3a;">لمساعدتك على البدء، أعددنا لك فيديو توضيحياً يشرح كيفية الدخول إلى البوابة واستعراض أهم ميزاتها واستخدامها.</p>
+<td dir="rtl" align="right" style="padding:16px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
+<p dir="rtl" style="margin:0 0 8px 0; font-size:18px; font-weight:bold; color:#0b1424;">دليل استخدام البوابة</p>
+<p dir="rtl" style="margin:0 0 20px 0; font-size:15px; line-height:1.9; color:#1f2a3a;">لمساعدتك على البدء، أعددنا لك فيديو توضيحياً يشرح كيفية الدخول إلى البوابة واستعراض أهم ميزاتها واستخدامها.</p>
 </td>
 </tr>
 
 <!-- Video block -->
 <tr>
-<td style="padding:0 32px 8px 32px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef2f7; border-radius:12px;">
+<td dir="rtl" style="padding:0 32px 8px 32px;">
+<table dir="rtl" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef2f7; border-radius:12px;">
 <tr>
-<td style="padding:16px;">
+<td dir="rtl" style="padding:16px;">
 <a href="${video}" target="_blank" style="text-decoration:none;">
 <img src="${thumb}" width="100%" alt="شاهد فيديو دليل استخدام البوابة" style="display:block; width:100%; max-width:536px; height:auto; border:0; border-radius:8px;">
 </a>
 </td>
 </tr>
 <tr>
-<td align="center" style="padding:0 16px 16px 16px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; font-size:13px; color:#5a6678;">
-<a href="${video}" target="_blank" style="color:#1a6fe0; text-decoration:underline;">▶ شاهد الفيديو التوضيحي</a>
+<td dir="rtl" align="center" style="padding:0 16px 16px 16px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; font-size:13px; color:#5a6678;">
+<a href="${video}" target="_blank" dir="rtl" style="color:#1a6fe0; text-decoration:underline; direction:rtl; unicode-bidi:embed;">&#8207;▶&nbsp;شاهد الفيديو التوضيحي</a>
 </td>
 </tr>
 </table>
@@ -131,18 +132,18 @@ export function inviteEmail(_name: string, link: string, siteUrl: string) {
 
 <!-- Ready section -->
 <tr>
-<td style="padding:28px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right;">
-<p style="margin:0 0 8px 0; font-size:18px; font-weight:bold; color:#0b1424;">بوابتك أصبحت جاهزة!</p>
-<p style="margin:0 0 24px 0; font-size:15px; line-height:1.9; color:#1f2a3a;">يمكنك الآن الدخول إلى بوابتك الخاصة والبدء باستكشاف جميع التفاصيل.</p>
+<td dir="rtl" align="right" style="padding:28px 32px 8px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:right; direction:rtl;">
+<p dir="rtl" style="margin:0 0 8px 0; font-size:18px; font-weight:bold; color:#0b1424;">بوابتك أصبحت جاهزة!</p>
+<p dir="rtl" style="margin:0 0 24px 0; font-size:15px; line-height:1.9; color:#1f2a3a;">يمكنك الآن الدخول إلى بوابتك الخاصة والبدء باستكشاف جميع التفاصيل.</p>
 </td>
 </tr>
 
 <!-- CTA button -->
 <tr>
-<td align="center" style="padding:0 32px 28px 32px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+<td dir="rtl" align="center" style="padding:0 32px 28px 32px;">
+<table dir="rtl" role="presentation" cellpadding="0" cellspacing="0" border="0">
 <tr>
-<td align="center" bgcolor="#1a6fe0" style="border-radius:12px; background-color:#1a6fe0;">
+<td dir="rtl" align="center" bgcolor="#1a6fe0" style="border-radius:12px; background-color:#1a6fe0;">
 <a href="${href}" target="_blank" style="display:inline-block; padding:15px 48px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:12px;">الدخول إلى بوابتك</a>
 </td>
 </tr>
@@ -152,18 +153,18 @@ export function inviteEmail(_name: string, link: string, siteUrl: string) {
 
 <!-- Closing -->
 <tr>
-<td align="center" style="padding:0 32px 32px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:center;">
-<p style="margin:0 0 20px 0; font-size:16px; color:#1f2a3a;">نتمنى لك تجربة ممتعة وسهلة.</p>
+<td dir="rtl" align="center" style="padding:0 32px 32px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align:center;">
+<p dir="rtl" style="margin:0 0 20px 0; font-size:16px; color:#1f2a3a;">نتمنى لك تجربة ممتعة وسهلة.</p>
 <div style="width:120px; height:1px; background-color:#d5dce6; margin:0 auto 20px auto;"></div>
-<p style="margin:0 0 4px 0; font-size:15px; color:#5a6678;">مع خالص التحية،</p>
-<p style="margin:0; font-size:16px; font-weight:bold; color:#0b1424;">فريق Designscape</p>
+<p dir="rtl" style="margin:0 0 4px 0; font-size:15px; color:#5a6678;">مع خالص التحية،</p>
+<p dir="rtl" style="margin:0; font-size:16px; font-weight:bold; color:#0b1424;">فريق Designscape</p>
 </td>
 </tr>
 
 <!-- Footer -->
 <tr>
-<td align="center" style="background-color:#0b1424; padding:22px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;">
-<p style="margin:0; font-size:12px; letter-spacing:4px; color:#c9d3e0;">BUILD &nbsp;•&nbsp; EXPLORE &nbsp;•&nbsp; MANAGE</p>
+<td dir="rtl" align="center" style="background-color:#0b1424; padding:22px 32px; font-family:'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;">
+<p dir="rtl" style="margin:0; font-size:12px; letter-spacing:4px; color:#c9d3e0;">BUILD &nbsp;•&nbsp; EXPLORE &nbsp;•&nbsp; MANAGE</p>
 </td>
 </tr>
 
