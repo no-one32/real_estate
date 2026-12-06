@@ -88,8 +88,8 @@ async function sendWithBrevo({ to, subject, html, text }: MailInput) {
 export function inviteEmail(_name: string, link: string, siteUrl: string) {
   const site = siteUrl.replace(/\/$/, "");
   const logo = `${site}/email/designscape-logo-white.png`;
-  // the client guide on YouTube (opens in the YouTube app on a phone)
-  const video = "https://youtu.be/BB_SP2yCKdA";
+  // the client guide (YouTube video) played on the site's /guide page, without leaving for YouTube
+  const video = `${site}/guide`;
   const thumb = `${site}/email/client-guide-thumb.jpg`;
   const href = escapeAttr(link);
   const text = [
