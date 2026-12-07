@@ -195,7 +195,7 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
   return (
     <div className={`discover${playing ? " on" : ""}`} aria-hidden={!playing}>
       {/* muted stays true in the markup (so it may buffer quietly); the sound is switched on in play() */}
-      <video ref={videoRef} className="discover-video" src={custom ? customSrc || undefined : quality ? src(quality) : undefined} preload="auto" playsInline muted />
+      <video ref={videoRef} className="discover-video" src={custom ? customSrc || undefined : quality ? src(quality) : undefined} preload="auto" playsInline muted disablePictureInPicture />
       {playing && (
         <>
           {waiting && <span className="discover-spin" role="status" aria-label="جارٍ التحميل" />}
