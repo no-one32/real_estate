@@ -7054,13 +7054,19 @@ html.phone-layout .reco-body h3 { font-size: 16.5px; }
   object-fit: contain;
   background: #000;
 }
-/* on computers: same box as the 360 window (.scene360-pano: 30px from each edge, radius 20), filled edge to edge */
+/* on computers: same height as the 360 window (.scene360-pano: 30px from top and bottom, radius 20),
+   width follows the video's own 16:9 shape so nothing is zoomed, cut or stretched; centred */
 html:not(.phone-layout) .discover-video {
-  inset: 30px;
-  width: calc(100% - 60px);
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   height: calc(100% - 60px);
+  width: auto;
+  aspect-ratio: 16 / 9;
+  max-width: calc(100% - 60px);
   border-radius: 20px;
-  object-fit: cover;
+  object-fit: contain;
 }
 .discover-skip,
 .discover-sound {
