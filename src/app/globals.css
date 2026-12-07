@@ -7054,6 +7054,14 @@ html.phone-layout .reco-body h3 { font-size: 16.5px; }
   object-fit: contain;
   background: #000;
 }
+/* on computers: same box as the 360 window (.scene360-pano: 30px from each edge, radius 20), filled edge to edge */
+html:not(.phone-layout) .discover-video {
+  inset: 30px;
+  width: auto;
+  height: auto;
+  border-radius: 20px;
+  object-fit: cover;
+}
 .discover-skip,
 .discover-sound {
   position: absolute;
@@ -7116,10 +7124,11 @@ html.phone-layout .discover-sound { right: 16px; width: 40px; height: 40px; }
   background: rgba(0, 0, 0, 0.45);
   animation: vidwin-fade 0.2s ease;
 }
+/* same size as the gallery window (.gal-stage) */
 .vidwin {
   position: relative;
-  width: min(720px, 92vw);
-  aspect-ratio: 16 / 9;
+  width: min(1280px, 98vw);
+  height: 94vh;
   border-radius: 16px;
   background: #000;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
@@ -7143,11 +7152,11 @@ html.phone-layout .discover-sound { right: 16px; width: 40px; height: 40px; }
   font-size: 16px;
   text-align: center;
 }
-/* just above the window's corner, so it never covers YouTube's own buttons */
+/* inside the window's top-left corner (no room above it any more), so it never covers YouTube's buttons on the right */
 .vidwin-close {
   position: absolute;
-  top: -44px;
-  right: 0;
+  top: 10px;
+  left: 10px;
   z-index: 1;
   display: grid;
   place-items: center;

@@ -6,7 +6,7 @@ import { IconClose, IconVideo } from "@/components/Icons";
 /** YouTube video of the project (button under the gallery in the side rail). */
 const YOUTUBE_ID = "xeLZAC8ffPw";
 
-/** Small window over the maquette with the project's video: src null/undefined = Ajyad's YouTube video,
+/** Window over the maquette (same size as the gallery) with the project's video: src null/undefined = Ajyad's YouTube video,
  *  a URL = the video uploaded in the admin, "" = no video yet (a short message). Esc, the ✕ or a click outside closes it. */
 export default function VideoWindow({ src, onClose }: { src?: string | null; onClose: () => void }) {
   useEffect(() => {

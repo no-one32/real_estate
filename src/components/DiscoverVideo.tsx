@@ -174,6 +174,7 @@ const DiscoverVideo = forwardRef<DiscoverVideoHandle, Props>(function DiscoverVi
       const v = videoRef.current;
       if (!v || v.error || !quality || (custom && !customSrc)) return finish();
       v.currentTime = 0;
+      v.volume = 0.3; // starts with a low voice (client's request)
       v.muted = false;
       setMuted(false);
       v.play().catch(() => {

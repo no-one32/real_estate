@@ -224,6 +224,13 @@ export default function AnalyticsView({
   const units = useMemo(() => [...(p?.units ?? [])].sort((a, b) => a.villa.localeCompare(b.villa, undefined, { numeric: true })), [p]);
   const selected = units.find((u) => u.villa === picked) ?? [...units].sort((a, b) => b.views - a.views)[0];
   const top = (k: "viewers" | "favorites" | "inquiries", n: number) => [...units].filter((u) => u[k] > 0).sort((a, b) => b[k] - a[k] || b.views - a.views).slice(0, n);
+  // ranking tables always show n rows: after the units with a score, the most viewed ones (score 0) fill the rest
+  const topFill = (k: "inquiries", n: number) => {
+    const head = top(k, n);
+    if (!head.length) return head;
+    const rest = [...units].filter((u) => !head.includes(u)).sort((a, b) => b.views - a.views || b.viewers - a.viewers);
+    return [...head, ...rest].slice(0, n);
+  };
   const maxModel = Math.max(1, ...(p?.byModel ?? []).map((m) => m.avgTime));
   const periodLabel = days ? `عرض آخر ${days} يوماً` : "عرض كل الفترة";
 
@@ -488,7 +495,7 @@ export default function AnalyticsView({
 
           <div className="axn-row half">
             <Card title="العقارات الأكثر تواصلاً" sub="الوحدات التي جلبت أكثر الاستفسارات" pill="أفضل 5" pillTone="green">
-              <RankTable rows={top("inquiries", 5).map((u) => [u.villa, fmtN(u.inquiries), `${u.rate}%`])} head={["الاستفسارات", "نسبة الاستفسار"]} onPick={setPicked} />
+              <RankTable rows={topFill("inquiries", 5).map((u) => [u.villa, fmtN(u.inquiries), `${u.rate}%`])} head={["الاستفسارات", "نسبة الاستفسار"]} onPick={setPicked} />
             </Card>
             <Card title="متوسط التفاعل حسب نوع العقار" sub="متوسط الوقت الفعلي لكل وحدة تمت مشاهدتها">
               {p.byModel.some((m) => m.views) ? (

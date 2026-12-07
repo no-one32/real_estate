@@ -204,7 +204,7 @@ export function VBars({ rows, unit }: { rows: { key: string; label: string; valu
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const h = 175;
-  const padB = 18;
+  const padB = 52; // room for the villa ids, written vertically so they never overlap
   const ih = h - padB - 6;
   const max = Math.max(1, ...rows.map((r) => r.value));
   const slot = rows.length ? w / rows.length : 0;
@@ -231,9 +231,7 @@ export function VBars({ rows, unit }: { rows: { key: string; label: string; valu
                   fill="url(#axnFav)"
                   opacity={hover === null || hover === i ? 1 : 0.55}
                 />
-                {slot >= 22 || i % Math.ceil(22 / Math.max(1, slot)) === 0 ? (
-                  <text x={cx} y={h - 4} textAnchor="middle" className="axn-axis small">{r.label}</text>
-                ) : null}
+                <text x={cx} y={6 + ih + 6} transform={`rotate(-90 ${cx} ${6 + ih + 6})`} textAnchor="end" dominantBaseline="central" className="axn-axis small">{r.label}</text>
               </g>
             );
           })}
