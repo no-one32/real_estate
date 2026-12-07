@@ -7046,6 +7046,16 @@ html.phone-layout .reco-body h3 { font-size: 16.5px; }
   pointer-events: auto;
   transition: opacity 0.45s ease;
 }
+/* while the video plays, the maquette (already loaded under the intro) shows blurred around it */
+.intro.discovering {
+  background: transparent;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.intro > :not(.discover) { transition: opacity 0.45s ease; }
+.intro.discovering > :not(.discover) { opacity: 0; pointer-events: none; }
+.intro.discovering .discover,
+.intro.discovering .discover-video { background: transparent; }
 .discover-video {
   position: absolute;
   inset: 0;

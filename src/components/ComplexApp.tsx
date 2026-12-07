@@ -496,7 +496,7 @@ function IntroScreen({ ready, loadPct, onEnter }: { ready: boolean; loadPct: num
     else void document.documentElement.requestFullscreen();
   };
   return (
-    <div className="intro">
+    <div className={`intro${playing ? " discovering" : ""}`}>
       <video ref={bgVideoRef} className="intro-video" autoPlay muted loop playsInline preload="auto" src={INTRO_VIDEO} />
       <div className="intro-dim" />
       <div className="intro-vignette" />
