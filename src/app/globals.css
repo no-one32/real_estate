@@ -7065,18 +7065,16 @@ html.phone-layout .reco-body h3 { font-size: 16.5px; }
   background: #000;
 }
 /* on computers: same height as the 360 window (.scene360-pano: 30px from top and bottom, radius 20),
-   width follows the video's own 16:9 shape so nothing is zoomed, cut or stretched; centred */
+   full width (30px from each side), the whole video stretched to that width (nothing cut); centred */
 html:not(.phone-layout) .discover-video {
   inset: auto;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   height: calc(100% - 60px);
-  width: auto;
-  aspect-ratio: 16 / 9;
-  max-width: calc(100% - 60px);
+  width: calc(100% - 60px);
   border-radius: 20px;
-  object-fit: contain;
+  object-fit: fill;
 }
 .discover-skip,
 .discover-sound {
