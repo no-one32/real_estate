@@ -7057,8 +7057,8 @@ html.phone-layout .reco-body h3 { font-size: 16.5px; }
 /* on computers: same box as the 360 window (.scene360-pano: 30px from each edge, radius 20), filled edge to edge */
 html:not(.phone-layout) .discover-video {
   inset: 30px;
-  width: auto;
-  height: auto;
+  width: calc(100% - 60px);
+  height: calc(100% - 60px);
   border-radius: 20px;
   object-fit: cover;
 }
