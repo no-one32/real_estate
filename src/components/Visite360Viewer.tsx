@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { visite360Base, visite360ImageBase, visite360TourUrl } from "@/lib/complex";
 import { Visite360Engine, type TourData, type TourHotspot } from "@/viewer/Visite360Engine";
+import { isNeutralTourLook, type TourLook } from "@/lib/tour-look";
 
 // Arabic labels for the tour (tour.json ships English names from the export).
 const ROOM_AR: Record<string, string> = {
@@ -50,6 +51,10 @@ type Props = {
   /** another project shown on the built-in walk-through: keep the images and white circles, drop its room/floor names,
    *  buttons and hotspots (only what the admin added for this project shows). */
   bare?: boolean;
+  /** light / colour look saved in the 360 Tour Builder. Not given / null → the images as they are. */
+  look?: TourLook | null;
+  /** camera id → audio played on arriving at that white circle (360 Tour Builder). Not given → no sound. */
+  audio?: Record<string, string> | null;
 };
 
 /**
@@ -57,7 +62,7 @@ type Props = {
  * drag to look, wheel/pinch to zoom, click the floor to glide to the nearest ring,
  * rooms rail + floors to jump.
  */
-export default function Visite360Viewer({ className, startId, hotspots, base, bare }: Props) {
+export default function Visite360Viewer({ className, startId, hotspots, base, bare, look, audio }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -69,6 +74,28 @@ export default function Visite360Viewer({ className, startId, hotspots, base, ba
   const [error, setError] = useState<string | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [measureCount, setMeasureCount] = useState(0);
+
+  // admin-saved look and audio (read by the engine callbacks without rebuilding the engine)
+  const lookRef = useRef(look);
+  lookRef.current = look;
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
+  const playingRef = useRef<HTMLAudioElement | null>(null);
+  const stopAudio = () => {
+    playingRef.current?.pause();
+    playingRef.current = null;
+  };
+  const playAudio = (id: string) => {
+    stopAudio();
+    const url = audioRef.current?.[id];
+    if (!url) return;
+    const a = new Audio(url);
+    playingRef.current = a;
+    void a.play().catch(() => {});
+  };
+  useEffect(() => {
+    engineRef.current?.setLook(isNeutralTourLook(look) ? null : look ?? null);
+  }, [look]);
 
   // ---------------------------------------------------------------- engine
   useEffect(() => {
@@ -108,13 +135,22 @@ export default function Visite360Viewer({ className, startId, hotspots, base, ba
           imageBaseUrl: base || visite360ImageBase(),
           tour: data,
           debugPick: new URLSearchParams(window.location.search).has("pick"),
-          onCameraChange: (id) => !disposed && setCurrentId(id),
-          onArrive: (id) => !disposed && setCurrentId(id),
+          onCameraChange: (id) => {
+            if (disposed) return;
+            setCurrentId(id);
+            if (audioRef.current) stopAudio();
+          },
+          onArrive: (id) => {
+            if (disposed) return;
+            setCurrentId(id);
+            if (audioRef.current) playAudio(id);
+          },
           onFirstFrame: () => !disposed && setLoaded(true),
           onError: (m) => !disposed && setError(m),
           onMeasurementsChange: (n) => !disposed && setMeasureCount(n),
         });
         engineRef.current = engine;
+        if (!isNeutralTourLook(lookRef.current)) engine.setLook(lookRef.current ?? null);
         // ?pick → log clicked points (for placing hotspots) and expose the engine in the console
         if (new URLSearchParams(window.location.search).has("pick")) {
           (window as unknown as { __v360: Visite360Engine }).__v360 = engine;
@@ -129,8 +165,9 @@ export default function Visite360Viewer({ className, startId, hotspots, base, ba
       disposed = true;
       engineRef.current = null;
       engine?.dispose();
+      stopAudio();
     };
-  }, [startId, hotspots, base, bare]);
+  }, [startId, hotspots, base, bare]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ derived UI
   const camById = useMemo(() => new Map((tour?.cameras ?? []).map((c) => [c.n, c])), [tour]);

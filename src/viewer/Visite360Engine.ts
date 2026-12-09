@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { MeshBVH, acceleratedRaycast } from "three-mesh-bvh";
+import { LOOK_KEYS, lookFor, type TourLook } from "@/lib/tour-look";
 
 /**
  * Visite 360 — three.js port of the "LayamaEngine" used by the NHC /
@@ -145,6 +146,32 @@ enum Move {
 
 // ------------------------------------------------------------------ shaders
 
+/**
+ * Look (admin → 360 Tour Builder → Look): light / colour grading. Compiled in only when a look is set
+ * (GRADE define), so a tour without one renders exactly as before.
+ * gradeA = brightness, shadows, highlights, contrast · gradeB = saturation, warmth, tint, vignette (−1…1).
+ */
+const GRADE_GLSL = /* glsl */ `
+  #ifdef GRADE
+  uniform vec4 gradeA;
+  uniform vec4 gradeB;
+  uniform vec2 gradeRes;
+  vec4 grade(vec4 col) {
+    const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+    vec3 c = col.rgb * (1.0 + 0.5 * gradeA.x);
+    float l = dot(c, W);
+    c += gradeA.y * 0.25 * (1.0 - smoothstep(0.0, 0.55, l));
+    c += gradeA.z * 0.25 * smoothstep(0.45, 1.0, l);
+    c = (c - 0.5) * (1.0 + 0.6 * gradeA.w) + 0.5;
+    c = mix(vec3(dot(c, W)), c, 1.0 + gradeB.x);
+    c += vec3(0.08, 0.0, -0.08) * gradeB.y;
+    c += vec3(-0.03, 0.06, -0.03) * gradeB.z;
+    vec2 uv = gl_FragCoord.xy / gradeRes - 0.5;
+    c *= 1.0 - gradeB.w * 0.85 * smoothstep(0.25, 0.75, length(uv));
+    return vec4(clamp(c, 0.0, 1.0), col.a);
+  }
+  #endif`;
+
 /** Still: one cubemap projected from one point. */
 const STILL_VS = /* glsl */ `
   uniform vec3 refPos;
@@ -157,9 +184,13 @@ const STILL_VS = /* glsl */ `
 const STILL_FS = /* glsl */ `
   uniform samplerCube tex;
   varying vec3 vDir;
+  ${GRADE_GLSL}
   void main() {
     vec3 d = normalize(vDir);
     gl_FragColor = textureCube(tex, vec3(-d.x, d.y, d.z));
+    #ifdef GRADE
+    gl_FragColor = grade(gl_FragColor);
+    #endif
   }`;
 
 /** Move: cubemap A projected from A, cubemap B from B, cross-faded by mixAB. */
@@ -180,12 +211,22 @@ const MOVE_FS = /* glsl */ `
   uniform float mixAB;
   varying vec3 vDirA;
   varying vec3 vDirB;
+  ${GRADE_GLSL}
   void main() {
     vec3 a = normalize(vDirA);
     vec3 b = normalize(vDirB);
     gl_FragColor = mix(textureCube(texA, vec3(-a.x, a.y, a.z)),
                        textureCube(texB, vec3(-b.x, b.y, b.z)), mixAB);
+    #ifdef GRADE
+    gl_FragColor = grade(gl_FragColor);
+    #endif
   }`;
+
+const gradeUniforms = () => ({
+  gradeA: { value: new THREE.Vector4() },
+  gradeB: { value: new THREE.Vector4() },
+  gradeRes: { value: new THREE.Vector2(1, 1) },
+});
 
 // ---------------------------------------------------------------- constants
 // All of these are the values used by the NHC engine.
@@ -252,6 +293,11 @@ export class Visite360Engine {
 
   private stillMat: THREE.ShaderMaterial;
   private moveMat: THREE.ShaderMaterial;
+
+  // look (light / colour grading); null = off, shaders untouched
+  private look: TourLook | null = null;
+  private gradeCur = new Array<number>(8).fill(0); // values shown now
+  private gradeFrom = new Array<number>(8).fill(0); // values when the current walk started
 
   // camera rig state (cameraParent in NHC)
   private rigPos = new THREE.Vector3();
@@ -354,7 +400,7 @@ export class Visite360Engine {
 
     this.camera = new THREE.PerspectiveCamera(60, 1, 5 * this.s, 1000);
     this.stillMat = new THREE.ShaderMaterial({
-      uniforms: { tex: { value: null }, refPos: { value: new THREE.Vector3() } },
+      uniforms: { tex: { value: null }, refPos: { value: new THREE.Vector3() }, ...gradeUniforms() },
       vertexShader: STILL_VS,
       fragmentShader: STILL_FS,
       side: THREE.DoubleSide,
@@ -366,6 +412,7 @@ export class Visite360Engine {
         refPosA: { value: new THREE.Vector3() },
         refPosB: { value: new THREE.Vector3() },
         mixAB: { value: 0 },
+        ...gradeUniforms(),
       },
       vertexShader: MOVE_VS,
       fragmentShader: MOVE_FS,
@@ -414,6 +461,23 @@ export class Visite360Engine {
   setCircleLabel(id: string, label: string) {
     const cam = this.cams.find((c) => c.id === id);
     if (cam) cam.label = label.trim() || undefined;
+  }
+
+  /**
+   * Light / colour look (whole tour + per view). null → off (the walk-through renders as before).
+   * The admin builder calls it on every slider move; the change shows on the next frame.
+   */
+  setLook(look: TourLook | null) {
+    const on = !!look;
+    if (on !== !!this.look) {
+      for (const m of [this.stillMat, this.moveMat]) {
+        if (on) m.defines.GRADE = "";
+        else delete m.defines.GRADE;
+        m.needsUpdate = true;
+      }
+    }
+    this.look = look;
+    if (on && this.status === Move.NONE) this.gradeCur = this.gradeOf(this.prevCamera);
   }
 
   /** Admin builder: replace the hotspots shown (the public tour sets them once through `tour.hotspots`). */
@@ -876,6 +940,7 @@ export class Visite360Engine {
     u.texA.value = ta;
     u.texB.value = tb;
     u.mixAB.value = 0;
+    this.gradeFrom = this.gradeCur.slice();
     for (const m of this.houseMeshes) m.material = this.moveMat;
   }
   private useStillMaterial(pos: THREE.Vector3, tex: THREE.CubeTexture) {
@@ -1129,7 +1194,33 @@ export class Visite360Engine {
     this.camera.updateMatrixWorld();
   }
 
+  /** −1…1 grading values of one view (camera index). */
+  private gradeOf(i: number) {
+    const l = lookFor(this.look, this.cams[i]?.id ?? "");
+    return LOOK_KEYS.map((k) => (l[k] ?? 0) / 100);
+  }
+
+  private applyGrade() {
+    if (!this.look) return;
+    const moving = this.houseMeshes[0]?.material === this.moveMat;
+    if (moving) {
+      const t = this.moveMat.uniforms.mixAB.value as number;
+      const to = this.gradeOf(this.desiredCam);
+      this.gradeCur = this.gradeFrom.map((v, k) => v + (to[k] - v) * t);
+    } else {
+      this.gradeCur = this.gradeOf(this.prevCamera);
+    }
+    const g = this.gradeCur;
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    for (const m of [this.stillMat, this.moveMat]) {
+      (m.uniforms.gradeA.value as THREE.Vector4).set(g[0], g[1], g[2], g[3]);
+      (m.uniforms.gradeB.value as THREE.Vector4).set(g[4], g[5], g[6], g[7]);
+      (m.uniforms.gradeRes.value as THREE.Vector2).copy(size);
+    }
+  }
+
   private render() {
+    this.applyGrade();
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     this.renderer.clearDepth();

@@ -9,7 +9,15 @@ import { insideForEngine, type TourHotspots } from "@/lib/hotspots";
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; slug: string; name: string; base: string | null; hotspots: ReturnType<typeof insideForEngine> | null };
+  | {
+      kind: "ready";
+      slug: string;
+      name: string;
+      base: string | null;
+      hotspots: ReturnType<typeof insideForEngine> | null;
+      look: TourHotspots["look"];
+      audio: TourHotspots["audio"];
+    };
 
 /**
  * Admin preview: only the 360 walk-through of one project, full screen, in its own tab
@@ -35,10 +43,11 @@ function Preview() {
         ]);
         const portal = (overview.portals ?? []).find((p: { id: string }) => p.id === id) as { slug: string; name: string } | undefined;
         if (!portal) throw new Error("Project not found.");
-        const inside = (spots.hotspots as TourHotspots | undefined)?.inside;
+        const saved = spots.hotspots as TourHotspots | undefined;
+        const inside = saved?.inside;
         if (!alive) return;
         const base: string | null = walk.base || null;
-        setState({ kind: "ready", slug: portal.slug, name: portal.name, base, hotspots: inside ? insideForEngine(inside) : null });
+        setState({ kind: "ready", slug: portal.slug, name: portal.name, base, hotspots: inside ? insideForEngine(inside) : null, look: saved?.look, audio: saved?.audio });
         document.title = `${portal.name} · 360° preview`;
       } catch (e) {
         if (alive) setState({ kind: "error", message: e instanceof Error ? e.message : "Could not load the tour." });
@@ -58,6 +67,8 @@ function Preview() {
       hotspots={state.hotspots}
       base={state.base}
       bare={!state.base && state.slug !== COMPLEX.slug}
+      look={state.look}
+      audio={state.audio}
     />
   );
 }

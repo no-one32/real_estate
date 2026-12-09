@@ -3026,6 +3026,8 @@ function VillaTour({
               startId={tour.walkthrough ? undefined : "10000"}
               hotspots={insideHotspots}
               base={tour.walkthrough}
+              look={tour.hotspots?.look}
+              audio={tour.hotspots?.audio}
               // a new project on the built-in walk-through: white circles only, none of Villas Ajyad's names/buttons
               bare={!tour.walkthrough && tour.slug !== COMPLEX.slug}
             />

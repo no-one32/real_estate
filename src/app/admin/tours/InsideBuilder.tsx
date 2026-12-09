@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Visite360Engine, type TourData } from "@/viewer/Visite360Engine";
 import { arabizeTour } from "@/components/Visite360Viewer";
 import { floorHint, withRoomBar } from "@/lib/layama";
-import { AiCamera, AiEye, AiPencil } from "../AdminIcons";
+import { AiCamera, AiEye, AiPencil, AiSliders } from "../AdminIcons";
+import LookAudioPanel from "./LookAudioPanel";
 
 /** Where the walk-through files are: the built-in one (Villas Ajyad) or one imported in the admin. */
 export type WalkthroughSource = { tourUrl: string; base: string; imageBase: string; imported: boolean };
@@ -41,6 +42,8 @@ export default function InsideBuilder({ projectId, source, onSaveTour, saving }:
   const [added, setAdded] = useState<string[]>([]);
   // the view each room opens on (where the admin was looking when adding it / "Use this view")
   const [looks, setLooks] = useState<Record<string, [number, number, number]>>({});
+  // Customize panel: light / colour look and an audio per white circle
+  const [customize, setCustomize] = useState(false);
 
   // the walk-through, same files as the public tour
   useEffect(() => {
@@ -153,7 +156,7 @@ export default function InsideBuilder({ projectId, source, onSaveTour, saving }:
   };
 
   return (
-    <div className="axa-builder">
+    <div className={`axa-builder${customize ? " with-look" : ""}`}>
       {/* rooms */}
       <aside className="axa-builder-scenes">
         <h3 className="axa-builder-h">Rooms</h3>
@@ -256,6 +259,9 @@ export default function InsideBuilder({ projectId, source, onSaveTour, saving }:
               <span dir="auto">{circleNames[here]?.trim() || "Name this circle"}</span>
             </button>
           ))}
+          <button type="button" className={`btn ghost${customize ? " on" : ""}`} aria-pressed={customize} onClick={() => setCustomize((v) => !v)}>
+            <AiSliders size={16} />Look & audio
+          </button>
           <a className="btn ghost" href={`/admin/tours/preview?id=${projectId}`} target="_blank" rel="noreferrer"><AiEye size={16} />Preview</a>
           <button
             type="button"
@@ -286,6 +292,16 @@ export default function InsideBuilder({ projectId, source, onSaveTour, saving }:
         </div>
       </section>
 
+      <LookAudioPanel
+        projectId={projectId}
+        engine={() => engineRef.current}
+        loaded={loaded}
+        here={here}
+        pointName={roomName}
+        onGo={(id) => engineRef.current?.teleportTo(id)}
+        open={customize}
+        onClose={() => setCustomize(false)}
+      />
     </div>
   );
 }

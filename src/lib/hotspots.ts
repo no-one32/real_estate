@@ -1,3 +1,5 @@
+import { cleanTourLook, type TourLook } from "./tour-look";
+
 /**
  * Hotspots a project's admin places by hand:
  *  - scene links inside the 360 panoramas (click → go to another scene)
@@ -53,6 +55,10 @@ export type TourHotspots = {
   mapPins: MapPin[] | null;
   /** hotspots inside the villa walk-through; null = never edited */
   inside?: InsideHotspot[] | null;
+  /** walk-through light / colour (360 Tour Builder → Look); null = never edited */
+  look?: TourLook | null;
+  /** walk-through camera id (white circle) → audio played on arriving there; null = never edited */
+  audio?: Record<string, string> | null;
   updatedAt?: string;
 };
 
@@ -139,5 +145,22 @@ export function cleanHotspots(raw: unknown): TourHotspots {
       })
       .filter(Boolean) as InsideHotspot[];
   }
-  return { version: 1, startScene: str(src.startScene, 120), scenes, mapPins, inside, updatedAt: str(src.updatedAt, 40) };
+  let audio: Record<string, string> | null = null;
+  if (src.audio && typeof src.audio === "object") {
+    audio = {};
+    for (const [id, u] of Object.entries(src.audio as Record<string, unknown>).slice(0, 500)) {
+      const url = str(u, 1000);
+      if (url && /^https?:\/\//i.test(url)) audio[id.slice(0, 120)] = url;
+    }
+  }
+  return {
+    version: 1,
+    startScene: str(src.startScene, 120),
+    scenes,
+    mapPins,
+    inside,
+    look: cleanTourLook(src.look),
+    audio,
+    updatedAt: str(src.updatedAt, 40),
+  };
 }

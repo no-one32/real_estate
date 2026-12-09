@@ -33,7 +33,7 @@ export async function PUT(req: Request) {
   const sb = createServiceSupabase();
   if (!sb) return NextResponse.json({ error: "Storage is not configured" }, { status: 503 });
   // { complexId | slug, hotspots } replaces the whole file.
-  // Otherwise only the parts sent are replaced: { scenes, startScene } from the 360 builder, { mapPins } from the tour edit mode.
+  // Otherwise only the parts sent are replaced: { scenes, startScene } from the 360 builder, { mapPins } from the tour edit mode, { look } / { audio } from the walk-through builder.
   const body = (await req.json().catch(() => ({}))) as {
     complexId?: string;
     slug?: string;
@@ -42,6 +42,8 @@ export async function PUT(req: Request) {
     scenes?: unknown;
     startScene?: unknown;
     inside?: unknown;
+    look?: unknown;
+    audio?: unknown;
   };
   let slug: string | null = null;
   if (body.complexId) slug = await projectSlug(sb, String(body.complexId));
@@ -60,6 +62,8 @@ export async function PUT(req: Request) {
       ...("scenes" in body ? { scenes: body.scenes } : {}),
       ...("startScene" in body ? { startScene: body.startScene } : {}),
       ...("inside" in body ? { inside: body.inside } : {}),
+      ...("look" in body ? { look: body.look } : {}),
+      ...("audio" in body ? { audio: body.audio } : {}),
     };
   }
   const hotspots = { ...cleanHotspots(next), updatedAt: new Date().toISOString() };
