@@ -235,7 +235,7 @@ export function exportPdf(table: ExportTable) {
   const noun = t.noun ?? "صف";
   const count = `${t.rows.length.toLocaleString("en-US")} ${noun}`;
   const many = t.head.length > 7;
-  const logo = `${location.origin}/branding/axis.png`;
+  const logo = `${location.origin}/branding/designscape-vertical.png`;
 
   const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(t.title)} · ${stamp()}</title>
 <style>
